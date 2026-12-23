@@ -1274,7 +1274,8 @@ final class NativeUi {
             activity.getSharedPreferences("native_driver_profiles", Activity.MODE_PRIVATE).edit()
                     .putString(driverProfileKey() + ":mode", mode)
                     .putString(driverProfileKey() + ":path", mode.equals("custom") ? driverPath : mode.equals("turnip") ? driver : "").apply();
-            String outputPath = portOutput == null ? "" : portOutput.getText().toString().trim();
+            String outputPath = portOutput != null ? portOutput.getText().toString().trim()
+                    : activity.getSharedPreferences("native_port_draft", Activity.MODE_PRIVATE).getString("port_output", "");
             if (outputPath.isEmpty()) outputPath = preferences.getString("default_output", "");
             if (!outputPath.isEmpty()) options.put("out", outputPath);
             options.put("touch", touch.isChecked());
