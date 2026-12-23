@@ -994,8 +994,17 @@ def configure_renderer_diagnostics(raw_path, enabled, allowed_roots=None):
         raise ValueError(f'env.txt could not be read: {error}')
 
     marker = '# Tomodachi Android renderer capture'
-    rows = [line for line in previous.splitlines()
-            if line.strip() != marker and not re.match(r'^\s*DM_VK_TRACE_PASS\s*=', line)]
+    rows = []
+    skip_owned_value = False
+    for line in previous.splitlines():
+        if line.strip() == marker:
+            skip_owned_value = True
+            continue
+        if skip_owned_value:
+            skip_owned_value = False
+            if re.fullmatch(r'\s*DM_VK_TRACE_PASS\s*=\s*-2\s*', line):
+                continue
+        rows.append(line)
     if enabled:
         rows.extend((marker, 'DM_VK_TRACE_PASS=-2'))
     updated = ('\n'.join(rows).rstrip('\n') + '\n') if rows else ''
@@ -1025,9 +1034,8 @@ def configure_renderer_diagnostics(raw_path, enabled, allowed_roots=None):
             pass
         raise ValueError(f'Could not safely update env.txt: {error}')
     return {'ok': True, 'enabled': enabled, 'changed': True, 'path': str(env_file),
-            'message': ('One-frame Vulkan render-pass capture prepared. Copy this updated data pack to the installed game before launching.'
+            'message': ('One-submission Vulkan render-pass capture prepared. Copy this updated data pack to the installed game before launching.'
                         if enabled else 'Renderer capture disabled. Copy this updated data pack to the installed game to remove the setting.')}
-
 
 
 class H(BaseHTTPRequestHandler):
