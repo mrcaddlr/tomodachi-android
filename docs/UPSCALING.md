@@ -41,7 +41,7 @@ Consequences:
 1. The game's main scene is still rendered at the dimensions requested by the game.
 2. The GPU still performs the original geometry, fragment shading, depth and intermediate render-target work.
 3. The upscaler adds a presentation pass. It may improve the displayed image when enlarging it, but it is not a guaranteed performance optimization and can add GPU work.
-4. A Library toggle that only changes `sr=` would not lower internal resolution.
+4. A Graphics setting that only changes `sr=` would not lower internal resolution.
 
 A genuine performance-oriented mode needs to reduce selected game render targets **before** their rendering work is submitted, then reconstruct the result to the display size.
 
@@ -115,4 +115,4 @@ A performance claim is valid only when GPU-bound scenes show a repeatable frame-
 
 ## Current status
 
-**Research only. No internal render-resolution reduction is implemented.** The pinned upstream SGSR 1.0 presentation upscaler exists, but it is not the requested performance-oriented render-scale feature. The next engineering milestone is renderer instrumentation and target classification, not adding another Library toggle that only enables the existing presentation filter.
+**Research only. No internal render-resolution reduction is implemented.** The pinned upstream SGSR 1.0 presentation upscaler exists, but it is not the requested performance-oriented render-scale feature. The next engineering milestone is renderer instrumentation and target classification, not adding another Graphics setting that only enables the existing presentation filter.
