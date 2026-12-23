@@ -984,13 +984,13 @@ def auto_install_driver():
     configured = str(cfg().get('turnip') or '').strip()
     if configured and Path(configured).is_file():
         return {'ok': True, 'already_installed': True, 'path': configured,
-                'message': 'A Turnip driver is already installed. Auto will use it only for compatible game profiles.'}
+                'message': 'A Turnip driver is already installed. Auto will select it for this Tomodachi Life build on the supported Adreno GPU.'}
     catalog = driver_catalog()
     asset_id = catalog.get('recommended_asset_id')
     if not asset_id:
         return {'ok': False, 'message': 'No verified recommended Turnip build is available right now.'}
     result = download_catalog_driver(asset_id)
-    result['message'] = 'Recommended Turnip driver installed and verified. Auto will select it only when the game profile or a known compatibility rule calls for it.'
+    result['message'] = 'Recommended Turnip driver installed and verified. Auto will select it for this Tomodachi Life build on the supported Adreno GPU.'
     return result
 
 def profile_vulkan_driver(info):
