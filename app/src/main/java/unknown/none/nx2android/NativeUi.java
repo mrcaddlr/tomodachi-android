@@ -982,14 +982,14 @@ final class NativeUi {
 
         LinearLayout diagnostics = card();
         diagnostics.addView(text("Renderer diagnostics", 20, TEXT, true));
-        addTop(diagnostics, text("Capture the Vulkan render-pass map from the game. This records colour and depth attachment sizes, formats, and pass information in the game log. It does not change resolution or improve FPS.", 13, MUTED, false), 6);
+        addTop(diagnostics, text("Capture one Vulkan submission's render-pass map. It records colour and depth attachment sizes, formats, and pass information in the game log. It does not change resolution or improve FPS.", 13, MUTED, false), 6);
         rendererDataFolder = field("Tomodachi data-pack folder");
         rendererDataFolder.setText(preferences.getString("renderer_data_folder", ""));
         addTop(diagnostics, rendererDataFolder, 9);
         Button browseRendererData = pill("Choose data-pack folder", false);
         addTop(diagnostics, browseRendererData, 7);
         browseRendererData.setOnClickListener(v -> activity.pickNativePath("renderer_data", true));
-        Button prepareRendererCapture = primary("Prepare one-frame capture");
+        Button prepareRendererCapture = primary("Prepare one-submission capture");
         addTop(diagnostics, prepareRendererCapture, 9);
         prepareRendererCapture.setOnClickListener(v -> configureRendererCapture(true));
         Button disableRendererCapture = pill("Disable capture", false);
