@@ -353,7 +353,7 @@ final class NativeUi {
         LinearLayout workspace = card();
         LinearLayout header = new LinearLayout(activity);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(text("Your workspace", 20, TEXT, true), new LinearLayout.LayoutParams(0, -2, 1));
+        header.addView(text("Build tools", 20, TEXT, true), new LinearLayout.LayoutParams(0, -2, 1));
         TextView reload = text("Reload", 15, BLUE, true);
         reload.setGravity(Gravity.CENTER);
         reload.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -382,7 +382,7 @@ final class NativeUi {
         setupCheckList.setOrientation(LinearLayout.VERTICAL);
         setupCheckList.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         addTop(workspace, setupCheckList, 8);
-        Button check = pill("Check environment", false);
+        Button check = pill("Check that everything is ready", false);
         addAction(workspace, check, "Refreshes all ten environment checks without reinstalling anything.", 10);
         check.setOnClickListener(v -> refreshDoctor(true));
         pageHost.addView(workspace);
@@ -408,10 +408,10 @@ final class NativeUi {
         pageHost.addView(files);
 
         LinearLayout porter = card();
-        porter.addView(text("Porter", 20, TEXT, true));
-        addTop(porter, text("Keep the porter revision current. Updating it does not remove completed APKs.", 13, MUTED, false), 7);
-        Button updatePorter = primary("Check for porter updates");
-        addAction(porter, updatePorter, "Downloads and validates the latest compatible porter in the background.", 9);
+        porter.addView(text("Game builder", 20, TEXT, true));
+        addTop(porter, text("Keep the game-building tools up to date. Your finished APKs are never removed.", 13, MUTED, false), 7);
+        Button updatePorter = primary("Update game builder");
+        addAction(porter, updatePorter, "Downloads and checks the latest compatible game-building tools.", 9);
         updatePorter.setOnClickListener(v -> {
             setBusy(updatePorter, true);
             post("/api/repair", new JSONObject(), r -> {
@@ -427,15 +427,15 @@ final class NativeUi {
 
 
             LinearLayout tools = card();
-            tools.addView(text("Repair tools", 20, TEXT, true));
+            tools.addView(text("Fix missing tools", 20, TEXT, true));
             addTop(tools, text("Use these if a required component is missing or damaged.", 13, MUTED, false), 7);
-            Button repair = pill("Repair Android build tools", false);
+            Button repair = pill("Repair Android tools", false);
             addAction(tools, repair, "Checks and reinstalls the Android NDK and required utilities.", 8);
             repair.setOnClickListener(v -> post("/api/tools", new JSONObject(), r -> {
                 if (r.optBoolean("started")) { toast("Build tools repair started."); showPage("activity"); }
                 else toast(r.optString("error", "Another task is already running."));
             }));
-            Button dotnet = pill("Repair .NET tools", false);
+            Button dotnet = pill("Repair game-building tools", false);
             addAction(tools, dotnet, "Restores the phone-ready .NET toolchain.", 8);
             dotnet.setOnClickListener(v -> post("/api/prebuilt", new JSONObject(), r -> {
                 if (r.optBoolean("started")) { toast(".NET tools repair started."); showPage("activity"); }
@@ -444,7 +444,7 @@ final class NativeUi {
             pageHost.addView(tools);
 
             LinearLayout storage = card();
-            storage.addView(text("Storage", 20, TEXT, true));
+            storage.addView(text("Free up space", 20, TEXT, true));
             addTop(storage, text("Remove temporary build files without touching finished APKs or exported game data.", 13, MUTED, false), 7);
             Button clean = destructive("Remove temporary files");
             addAction(storage, clean, "Only temporary working files are eligible for cleanup.", 8);
@@ -1815,7 +1815,7 @@ final class NativeUi {
         addItem(g, text("Choose the folder used when a new port does not specify its own output location.", 12, MUTED, false));
         browseDefaultOutput.setOnClickListener(v -> activity.pickNativePath("default_output", true));
         addSwitch(g, "Keep build files after completion", "Preserves temporary source and intermediate files for troubleshooting. Uses more storage.", preferences.getBoolean("default_keep_work", false), value -> savePreference("default_keep_work", value));
-        addSwitch(g, "Confirm version-mismatch builds", "Shows a warning before continuing when the selected profile does not match the detected game version.", preferences.getBoolean("confirm_mismatch", true), value -> savePreference("confirm_mismatch", value));
+        addSwitch(g, "Warn me about a different game version", "Shows a warning if your game version does not match the tested profile.", preferences.getBoolean("confirm_mismatch", true), value -> savePreference("confirm_mismatch", value));
         Button saveDefaults = primary("Save porting defaults");
         addItem(g, saveDefaults);
         addItem(g, text("Applies the selected defaults to future ports. Existing exports are not changed.", 12, MUTED, false));
