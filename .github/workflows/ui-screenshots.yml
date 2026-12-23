@@ -98,7 +98,7 @@ jobs:
             # deterministic even when the Activity handles uiMode changes itself.
             subprocess.run(["adb", "shell", "am", "force-stop", PACKAGE], check=True)
             subprocess.run(["adb", "shell", "cmd", "uimode", "night", "yes"], check=True)
-            subprocess.run(["adb", "shell", "run-as", PACKAGE, "sh", "-c",
+            subprocess.run(["adb", "shell",
                             "run-as org.nx2a.tomodachiport sh -c 'echo PG1hcD48Ym9vbGVhbiBuYW1lPSJzZXR1cF9jb21wbGV0ZSIgdmFsdWU9InRydWUiIC8+PHN0cmluZyBuYW1lPSJ0aGVtZSI+ZGFyazwvc3RyaW5nPjwvbWFwPg== | base64 -d > shared_prefs/nx2a_ui_preferences.xml'"], check=True)
             launch()
             capture("build-dark")
