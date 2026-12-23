@@ -1,5 +1,8 @@
 plugins { id 'com.android.application' }
 
+def appVersionCode = providers.gradleProperty('VERSION_CODE').getOrElse('1').toInteger()
+def appVersionName = providers.gradleProperty('VERSION_NAME').getOrElse('0.1.0-alpha.1')
+
 android {
     namespace 'unknown.none.nx2android'
     compileSdk 36
@@ -8,8 +11,8 @@ android {
         applicationId 'org.nx2a.tomodachiport'
         minSdk 27
         targetSdk 28            // must stay below 29: Android 10+ blocks running programs from app storage for proot
-        versionCode (project.findProperty('VERSION_CODE') ?: '1').toString().toInteger()
-        versionName (project.findProperty('VERSION_NAME') ?: '0.1.0-alpha.1').toString()
+        versionCode appVersionCode
+        versionName appVersionName
         ndk { abiFilters 'arm64-v8a' }
     }
     signingConfigs {
