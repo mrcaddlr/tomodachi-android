@@ -68,5 +68,11 @@
   "tests/java/stubs/unknown/none/nx2android/ProotService.java": "1facab61e3ba680e422c0ca115519d581c3e53ab",
   "tests/python/test_link_tree_patch.py": "55d64c7975f2594bb5e950065cf136b78875a068",
   "tests/python/test_payload.py": "d078499706f39fa7dab098e20bdb6a8d8344a177",
-  "tools/fetch_proot.py": "4df0f04c06da0d80ea7ca176a4c6bf1b8a3b5afa"
+  "tools/fetch_proot.py": "4df0f04c06da0d80ea7ca176a4c6bf1b8a3b5afa",
+  "tools/fetch_proot.sh": "f6d9a084a121e93f131c48973052e5b8998f7884",
+  "tools/fetch_rootfs.sh": "b762be40df1f6b2a7931e2433c0729fb2ae59d72",
+  "tools/make_games_doc.py": "60de71a592f2e4ff0491f8176c89415410bebf37",
+  "tools/make_manifest.py": "8dcc490b3124c902ca4b8cd519feb46fa1f55c93",
+  "tools/make_ndk_lite.sh": "1279f12ee189aa81340ac9ae44f4a919791f6744",
+  "tools/make_prebuilt.sh": "bf7979f6405bbf9d1a18678a33ff27ea7543c12f"
 }
