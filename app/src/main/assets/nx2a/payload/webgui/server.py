@@ -945,6 +945,91 @@ def ver(d):
     except Exception: return -1
 
 
+def configure_renderer_diagnostics(raw_path, enabled, allowed_roots=None):
+    """Safely add or remove the one-shot Vulkan render-pass trace in a validated Tomodachi data pack."""
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        raise ValueError('Choose the Tomodachi data-pack folder first.')
+    if not isinstance(enabled, bool):
+        raise ValueError('The renderer capture setting must be enabled or disabled.')
+    candidate = Path(norm_path(raw_path)).expanduser()
+    try:
+        data_dir = candidate.resolve(strict=True)
+    except OSError as error:
+        raise ValueError(f'The selected data-pack folder cannot be opened: {error}')
+    if not data_dir.is_dir():
+        raise ValueError('The selected path is not a folder.')
+
+    roots = allowed_roots
+    if roots is None:
+        roots = []
+        for raw_root in ('/sdcard', '/storage'):
+            try:
+                root = Path(raw_root).resolve(strict=True)
+                if root.is_dir() and root not in roots:
+                    roots.append(root)
+            except OSError:
+                pass
+    roots = [Path(root).resolve() for root in roots]
+    if not any(data_dir == root or root in data_dir.parents for root in roots):
+        raise ValueError('Choose a data-pack folder on shared device storage or an SD card.')
+
+    manifest = data_dir / 'nx2a-data.json'
+    if manifest.is_symlink() or not manifest.is_file():
+        raise ValueError('This folder is not a Tomodachi data pack: nx2a-data.json is missing.')
+    try:
+        metadata = json.loads(manifest.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as error:
+        raise ValueError(f'The data-pack manifest could not be read: {error}')
+    if not isinstance(metadata, dict) or metadata.get('package') != ANDROID_PACKAGE:
+        raise ValueError('This data pack does not belong to the supported Tomodachi Life Android package.')
+
+    env_file = data_dir / 'env.txt'
+    if env_file.is_symlink() or (env_file.exists() and not env_file.is_file()):
+        raise ValueError('env.txt is not a regular file. Refusing to replace it.')
+    if env_file.exists() and env_file.stat().st_size > 1024 * 1024:
+        raise ValueError('env.txt is unexpectedly large. Refusing to rewrite it.')
+    try:
+        previous = env_file.read_text(encoding='utf-8') if env_file.exists() else ''
+    except (OSError, UnicodeError) as error:
+        raise ValueError(f'env.txt could not be read: {error}')
+
+    marker = '# Tomodachi Android renderer capture'
+    rows = [line for line in previous.splitlines()
+            if line.strip() != marker and not re.match(r'^\s*DM_VK_TRACE_PASS\s*=', line)]
+    if enabled:
+        rows.extend((marker, 'DM_VK_TRACE_PASS=-2'))
+    updated = ('\n'.join(rows).rstrip('\n') + '\n') if rows else ''
+    if updated == previous:
+        return {'ok': True, 'enabled': enabled, 'changed': False,
+                'message': 'Renderer capture is already ' + ('prepared.' if enabled else 'disabled.'),
+                'path': str(env_file)}
+    if not updated and not env_file.exists():
+        return {'ok': True, 'enabled': False, 'changed': False,
+                'message': 'Renderer capture is already disabled.', 'path': str(env_file)}
+
+    temp_file = data_dir / '.env.txt.nx2a.tmp'
+    if temp_file.is_symlink() or (temp_file.exists() and not temp_file.is_file()):
+        raise ValueError('A temporary env.txt entry already exists and is not a regular file.')
+    if temp_file.exists():
+        temp_file.unlink()
+    mode = (env_file.stat().st_mode & 0o777) if env_file.exists() else 0o600
+    try:
+        with temp_file.open('x', encoding='utf-8', newline='\n') as stream:
+            stream.write(updated)
+        os.chmod(temp_file, mode)
+        os.replace(temp_file, env_file)
+    except OSError as error:
+        try:
+            temp_file.unlink()
+        except OSError:
+            pass
+        raise ValueError(f'Could not safely update env.txt: {error}')
+    return {'ok': True, 'enabled': enabled, 'changed': True, 'path': str(env_file),
+            'message': ('One-frame Vulkan render-pass capture prepared. Copy this updated data pack to the installed game before launching.'
+                        if enabled else 'Renderer capture disabled. Copy this updated data pack to the installed game to remove the setting.')}
+
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
@@ -1076,6 +1161,11 @@ class H(BaseHTTPRequestHandler):
             try: args = build_port_args(o)
             except (ValueError, OSError, Exception) as e: return self.j({'started': False, 'error': str(e)})
             return self.j({'started': start_job([sys.executable, '-m', 'porter', *args], 'port', o)})
+        if u.path == '/api/renderer/diagnostics':
+            try:
+                return self.j(configure_renderer_diagnostics(o.get('data'), o.get('enabled')))
+            except ValueError as error:
+                return self.j({'ok': False, 'error': str(error)}, 400)
         if u.path == '/api/host':
             if job_active(): return self.j({"started": False, "error": "Wait for the current task to finish before updating a game's native runtime."}, 409)
             package = str(o.get('package') or '').strip()
