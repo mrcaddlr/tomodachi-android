@@ -2,7 +2,7 @@
 
 These guidelines describe the Tomodachi Life-inspired look of Tomodachi Android and how to reproduce it in the Java/Android code. They are written so that an assistant, such as ChatGPT, can extend the UI or repair a compile error without changing the design.
 
-Tomodachi Android is a porting companion, not the game. Keep the visual language original: soft, bright, rounded, and cheerful, but do not reproduce Nintendo logos, characters, Mii artwork, icons, fonts, sound, or screenshots.
+Tomodachi Android is a porting companion, not the game. Keep the visual language original: soft, bright, rounded, and cheerful, but do not reproduce Nintendo logos, characters, Mii artwork, icons, fonts, sound, or screenshots. Do not copy protected game assets or present the companion app as an official Nintendo product.
 
 ## Design intent
 
