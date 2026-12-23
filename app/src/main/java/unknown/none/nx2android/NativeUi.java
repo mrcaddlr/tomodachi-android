@@ -530,7 +530,7 @@ final class NativeUi {
 
         LinearLayout source = card();
         source.addView(text("Your Tomodachi Life game", 19, TEXT, true));
-        source.addView(text("Choose the folder with your game and update. We’ll check that it’s the right one before building.", 14, MUTED, false));
+        source.addView(text("Only Tomodachi Life: Living the Dream with its supported 1.0.4 update is accepted. Other Switch games are rejected during inspection.", 14, MUTED, false));
         folder = field("No game folder selected yet");
         folder.setFocusable(false);
         folder.setFocusableInTouchMode(false);
@@ -756,30 +756,54 @@ final class NativeUi {
         }
     }
 
+    private int recommendedBuildJobs() {
+        int cpu = Math.max(1, Runtime.getRuntime().availableProcessors());
+        long totalMemory = 0;
+        try {
+            android.app.ActivityManager manager = (android.app.ActivityManager) activity.getSystemService(Activity.ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo memory = new android.app.ActivityManager.MemoryInfo();
+            if (manager != null) {
+                manager.getMemoryInfo(memory);
+                totalMemory = memory.totalMem;
+            }
+        } catch (Exception ignored) { }
+        int memoryCap = totalMemory >= (10L << 30) ? 8
+                : totalMemory >= (7L << 30) ? 6
+                : totalMemory >= (5L << 30) ? 4 : 3;
+        return Math.max(3, Math.min(8, Math.min(cpu, memoryCap)));
+    }
+
     private void configureBuildSpeedPicker() {
         if (buildSpeedSpinner == null || jobs == null) return;
         String current = jobs.getText().toString().trim();
         int count = 3;
         try { count = Integer.parseInt(current); } catch (Exception ignored) { }
+        int maxJobs = recommendedBuildJobs();
         java.util.ArrayList<String> choices = new java.util.ArrayList<>();
-        choices.add("Balanced · recommended");
-        choices.add("Faster · uses more memory");
-        choices.add("Low memory · slower");
-        int selected;
-        if (count == 3) selected = 0;
-        else if (count == 4) selected = 1;
-        else if (count == 2) selected = 2;
-        else { choices.add("Custom · " + count + " tasks"); selected = 3; }
+        java.util.ArrayList<Integer> values = new java.util.ArrayList<>();
+        choices.add("Balanced · 3 tasks · recommended"); values.add(3);
+        if (maxJobs >= 4) { choices.add("Faster · 4 tasks"); values.add(4); }
+        if (maxJobs >= 6) { choices.add("Turbo · 6 tasks · more memory"); values.add(6); }
+        choices.add("Low memory · 2 tasks"); values.add(2);
+        int selected = values.indexOf(count);
+        if (selected < 0) {
+            choices.add("Custom · " + count + " tasks");
+            values.add(count);
+            selected = values.size() - 1;
+        }
+        buildSpeedSpinner.setTag(values);
         buildSpeedSpinner.setAdapter(islandMenuAdapter(choices));
         buildSpeedSpinner.setSelection(selected);
         updateBuildSpeedHint(selected, count);
         buildSpeedSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                int jobsCount = position == 0 ? 3 : position == 1 ? 4 : position == 2 ? 2 : countFromJobs();
-                if (position < 3) {
-                    jobs.setText(String.valueOf(jobsCount));
-                    preferences.edit().putString("default_jobs", String.valueOf(jobsCount)).apply();
-                }
+                Object tag = buildSpeedSpinner.getTag();
+                if (!(tag instanceof java.util.ArrayList)) return;
+                java.util.ArrayList<?> counts = (java.util.ArrayList<?>) tag;
+                if (position < 0 || position >= counts.size()) return;
+                int jobsCount = ((Number) counts.get(position)).intValue();
+                jobs.setText(String.valueOf(jobsCount));
+                preferences.edit().putString("default_jobs", String.valueOf(jobsCount)).apply();
                 updateBuildSpeedHint(position, jobsCount);
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
@@ -793,9 +817,10 @@ final class NativeUi {
 
     private void updateBuildSpeedHint(int position, int count) {
         if (buildSpeedHint == null) return;
-        if (position == 0) buildSpeedHint.setText("Balanced speed · recommended");
-        else if (position == 1) buildSpeedHint.setText("Faster builds · uses more memory");
-        else if (position == 2) buildSpeedHint.setText("Lower memory use · may take longer");
+        if (count == 3) buildSpeedHint.setText("Balanced speed · recommended");
+        else if (count == 4) buildSpeedHint.setText("Faster builds · 4 parallel tasks");
+        else if (count > 4) buildSpeedHint.setText("Turbo speed · " + count + " parallel tasks · higher memory use");
+        else if (count == 2) buildSpeedHint.setText("Lower memory use · may take longer");
         else buildSpeedHint.setText("Custom speed · " + count + " tasks");
     }
 
@@ -1570,18 +1595,40 @@ final class NativeUi {
         post("/api/inspect", inspect, checked -> {
             if (checked.has("error")) { toast(checked.optString("error")); return; }
             JSONObject driverAdvice = checked.optJSONObject("driver_advice");
-            if (driverAdvice != null && "auto".equals(selectedDriverMode()) && driverStatus != null)
-                driverStatus.setText(driverAdvice.optString("reason", "Automatic driver selection will use the game profile."));
-            if (checked.optBoolean("derived") && preferences.getBoolean("confirm_mismatch", true)) {
-                new android.app.AlertDialog.Builder(activity)
-                        .setTitle("Version mismatch")
-                        .setMessage("This game version does not exactly match the tested profile. Some version-specific fixes may be missing. Continue?")
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Continue", (d, w) -> submitPort(options)).show();
-                return;
+            if (driverAdvice != null && "auto".equals(selectedDriverMode())) {
+                if (driverStatus != null) driverStatus.setText(driverAdvice.optString("reason", "Automatic driver selection checked."));
+                if (driverAdvice.optBoolean("auto_install_turnip")) {
+                    if (driverStatus != null) {
+                        driverStatus.setText("Adreno detected. Installing and verifying a compatible Turnip driver before the build…");
+                        driverStatus.setTextColor(ORANGE);
+                    }
+                    post("/api/drivers/auto-install", new JSONObject(), installed -> {
+                        if (driverStatus != null) {
+                            boolean ok = installed.optBoolean("ok");
+                            driverStatus.setText(ok
+                                    ? installed.optString("message", "Turnip installed. Continuing with the build.")
+                                    : "Turnip was unavailable. Continuing with Android system Vulkan. " + installed.optString("message", installed.optString("error", "")));
+                            driverStatus.setTextColor(ok ? GREEN : ORANGE);
+                        }
+                        continueAfterInspection(options, checked);
+                    });
+                    return;
+                }
             }
-            submitPort(options);
+            continueAfterInspection(options, checked);
         });
+    }
+
+    private void continueAfterInspection(JSONObject options, JSONObject checked) {
+        if (checked.optBoolean("derived") && preferences.getBoolean("confirm_mismatch", true)) {
+            new android.app.AlertDialog.Builder(activity)
+                    .setTitle("Version mismatch")
+                    .setMessage("This game version does not exactly match the tested profile. Some version-specific fixes may be missing. Continue?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Continue", (d, w) -> submitPort(options)).show();
+            return;
+        }
+        submitPort(options);
     }
 
     private void submitPort(JSONObject options) {
