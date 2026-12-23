@@ -44,5 +44,11 @@
   "app/src/main/java/unknown/none/nx2android/library/backup/LibraryBackupProvider.java": "1311ca3a3e63773a0d6a3903ab4a8b1cb5852bd2",
   "app/src/main/java/unknown/none/nx2android/library/ui/LibraryPanel.java": "f7c8fc678139c0400dca3a1f4fa5fbe769c87160",
   "app/src/main/res/drawable/ic_stat_nx2a.xml": "d31ef056aac71565a5db2a7f97016593956fb26f",
-  "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml": "e582abf35b914657d0b825527d8a0b43c556fcec"
+  "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml": "e582abf35b914657d0b825527d8a0b43c556fcec",
+  "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml": "e582abf35b914657d0b825527d8a0b43c556fcec",
+  "app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png": "049131d22af349808c85f7aa192e08e5485d2a7a",
+  "app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png": "7c8174126ba02021621bbf7a2be4f926fabc84ff",
+  "app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png": "7892ff837000e8f7e23cdd3812b2c33a05023e48",
+  "app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png": "17aa5084a335fac1147b42a74e65243579f1f571",
+  "app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png": "3ee981f80bfc78e4f62b2a91cd9f2e5e6252ecf2"
 }
