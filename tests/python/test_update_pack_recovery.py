@@ -150,6 +150,21 @@ class UpdatePackRecoveryTests(unittest.TestCase):
         self.assertFalse(self.backup.exists())
         self.assertFalse(self.stage.exists())
 
+    def test_update_romfs_merge_preserves_user_files_and_replaces_official_files(self):
+        current = self.pack / "RomFS"
+        current.mkdir(parents=True)
+        (current / "user-added.cfg").write_text("user setting", encoding="utf-8")
+        (current / "official.dat").write_text("old game data", encoding="utf-8")
+        updated = self.root / "updated-romfs"
+        updated.mkdir()
+        (updated / "official.dat").write_text("new game data", encoding="utf-8")
+
+        UPDATE.copy_tree_linked(updated, current)
+
+        self.assertEqual((current / "user-added.cfg").read_text(encoding="utf-8"), "user setting")
+        self.assertEqual((current / "official.dat").read_text(encoding="utf-8"), "new game data")
+
+
     def test_saved_code_patch_path_must_stay_inside_the_data_pack(self):
         self.make_pack(self.pack)
         patch = self.pack / "patches" / "main.patch"
