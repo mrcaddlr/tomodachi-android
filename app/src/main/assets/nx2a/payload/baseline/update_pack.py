@@ -208,8 +208,9 @@ def main(argv=None):
         raise ValueError(f"not an nx2android data pack: {pack}")
     if not _has_pack_manifest(pack):
         raise ValueError(
-            "this data pack predates the update baseline. Re-port the base game once to create a baseline; "
-            "after that, future updates use only the update NSP and this data pack."
+            "this data pack has no compatible update baseline. A fresh full port may create one; "
+            "if its build log reports that baseline capture is unavailable for this game/layout, "
+            "update-only reconstruction is not supported yet. The original game dump is never used as a fallback."
         )
     if not update.is_file() or update.suffix.lower() != ".nsp":
         raise ValueError(f"choose an update NSP file: {update}")
