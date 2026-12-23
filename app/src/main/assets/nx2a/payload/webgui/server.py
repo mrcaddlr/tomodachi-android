@@ -444,7 +444,7 @@ def finished_outputs(d):
     try:
         found.update(_clean_path(p) for p in d.rglob('*.apk'))
         found.update(_clean_path(p.parent) for p in d.rglob('nx2a-data.json')
-                     if p.parent.name.endswith('-data'))
+                     if p.parent.is_dir())
     except OSError:
         pass
     return found
@@ -505,7 +505,7 @@ def clean_work(keep_paths=()):
         try:
             protected.update(_clean_path(p) for p in d.rglob('*.apk'))
             protected.update(_clean_path(p.parent) for p in d.rglob('nx2a-data.json')
-                             if p.parent.name.endswith('-data'))
+                             if p.parent.is_dir())
         except OSError:
             pass
 
