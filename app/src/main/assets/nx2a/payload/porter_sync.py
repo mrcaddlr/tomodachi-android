@@ -131,8 +131,8 @@ def _install(sha, log, must_patch):
         size = _download(url, archive)
         log(f'porter archive downloaded ({size / (1024 * 1024):.1f} MiB); extracting')
         shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
-        # GNU tar's native gzip/decompression and extraction path is materially
-        # lighter than Python's tarfile loop on Android phones. Keep the
+        # GNU tar's native gzip/decompression and extraction path avoids Python's
+        # per-member extraction loop on Android phones. Keep the
         # hardened Python extractor as a compatibility fallback for minimal
         # rootfs images where tar is absent or lacks the expected options.
         native_tar = shutil.which('tar')
