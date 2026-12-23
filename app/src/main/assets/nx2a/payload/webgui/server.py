@@ -331,8 +331,9 @@ def build_update_pack_args(options, allowed_roots=None):
         raise ValueError('This data pack belongs to a different game or Android package.')
     if not update_pack._has_pack_manifest(pack):
         raise ValueError(
-            'This data pack predates update-only support. Re-port the base game once to create its update baseline. '
-            'After that, future updates need only the update NSP and this data pack.'
+            'This data pack has no compatible update baseline. A fresh full port may create one; '
+            'if its build log reports that baseline capture is unavailable for this game/layout, '
+            'update-only reconstruction is not supported yet.'
         )
 
     config = cfg()
