@@ -1,5 +1,14 @@
 name: ui-screenshots
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/src/main/java/unknown/none/nx2android/NativeUi.java'
+      - 'app/src/main/java/unknown/none/nx2android/MainActivity.java'
+      - 'app/src/main/res/**'
+      - 'app/build.gradle'
+      - '.github/workflows/ui-screenshots.yml'
+      - 'docs/TOMODACHI_UI_GUIDELINES.md'
   workflow_dispatch:
 jobs:
   screenshots:
@@ -69,11 +78,23 @@ jobs:
                     subprocess.run(["adb", "exec-out", "screencap", "-p"],
                                    check=True, stdout=image)
 
+            def wait_text(label, timeout=60):
+                deadline = time.time() + timeout
+                while time.time() < deadline:
+                    try:
+                        root = dump_ui()
+                        if any(node.attrib.get("text") == label for node in root.iter("node")):
+                            return
+                    except Exception:
+                        pass
+                    time.sleep(1)
+                raise RuntimeError("UI did not become ready; missing text: " + label)
+
             def launch():
                 subprocess.run(["adb", "shell", "am", "start", "-n",
                                 PACKAGE + "/.MainActivity", "--ez", "ui_preview", "true"],
                                check=True, stdout=subprocess.DEVNULL)
-                tap_text("Choose game folder", timeout=60)
+                wait_text("Choose game folder", timeout=60)
 
             # Light theme: Build, Advanced, Graphics, Environment and Settings.
             launch()
