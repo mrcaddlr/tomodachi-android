@@ -154,7 +154,7 @@ final class NativeUi {
         w.setStatusBarColor(BG); w.setNavigationBarColor(BG);
         w.getDecorView().setSystemUiVisibility(isDarkPalette() ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         if (taskRunning) {
-            // Rebuilding the active Builds page also restarts its polling requests.
+            // Rebuilding the Build screen also restarts its polling requests.
             // Defer the visual refresh until the porter has finished.
             appearanceRefreshPending = true;
         } else {
@@ -414,7 +414,7 @@ final class NativeUi {
             post("/api/repair", new JSONObject(), r -> {
                 setBusy(updatePorter, false);
                 if (r.optBoolean("started")) {
-                    toast("Porter update started. Follow it in Builds.");
+                    toast("Porter update started. Follow it on the Build screen.");
                     showPage("activity");
                     refreshActivity();
                 } else toast(r.optString("error", "Could not start porter update."));
