@@ -759,9 +759,10 @@ def driver_catalog(force=False):
         except Exception as error:
             errors.append(source + ': ' + str(error))
     # Newest first, stable releases ahead of release candidates/experimental builds.
-    assets.sort(key=lambda x: (('rc' in x['release'].lower() or 'experimental' in x['name'].lower()),
-                               x['published_at'], x['name']), reverse=False)
+    # Sort newest first, then make stable releases outrank experimental/RC builds
+    # without losing publication order within either group.
     assets.sort(key=lambda x: x['published_at'], reverse=True)
+    assets.sort(key=lambda x: ('rc' in x['release'].lower() or 'experimental' in x['name'].lower()))
     recommended = next((x for x in assets
                         if x['source'] == 'TomerGamerTV/adreno-vulkan-drivers'
                         and 'experimental' not in x['name'].lower()), None)
