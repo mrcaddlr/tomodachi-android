@@ -85,6 +85,21 @@ def _download(url, destination):
 
 
 def patch():
+    payload_version = str(_payload().get('version', ''))
+    patch_marker = REPO / '.nx2a_patch_version'
+    try: installed_sha = (REPO / '.nx2a_sha').read_text().strip()
+    except OSError: installed_sha = ''
+    expected_marker = f'{payload_version}:{installed_sha}'
+    # The patcher validates many upstream anchors and profile files. Once this
+    # exact payload/porter pair passed, avoid repeating that full walk on every
+    # later build or app-service restart. A payload or porter revision change
+    # automatically invalidates the marker.
+    if complete() and installed_sha and patch_marker.is_file():
+        try:
+            if patch_marker.read_text().strip() == expected_marker:
+                return True, f'porter {installed_sha[:9]} already patched for payload {payload_version}'
+        except OSError:
+            pass
     r = subprocess.run([sys.executable, str(HERE / 'apply_patches.py'), str(REPO)], capture_output=True, text=True)
     out = (r.stdout + r.stderr).strip()
     try: STATUS.write_text(out + f'\nexit {r.returncode}\n')
@@ -92,7 +107,13 @@ def patch():
     if r.returncode == 0:
         try: (REPO / '.nx2a_patch_failed').unlink()
         except OSError: pass
+        try: patch_marker.write_text(expected_marker + '\n')
+        except OSError: pass
         return True, out
+    try:
+        patch_marker.unlink()
+    except OSError:
+        pass
     # apply_patches.py applies edits incrementally. If a later required patch
     # fails, quarantine the whole checkout so no build can use a half-patched
     # porter. sync() will replace it from a fresh archive on the next attempt.
@@ -119,6 +140,7 @@ def _install(sha, log, must_patch):
         r = subprocess.run([sys.executable, str(HERE / 'apply_patches.py'), str(src)], capture_output=True, text=True)
         if r.returncode != 0: raise RuntimeError('our patches no longer fit this commit: ' + (r.stdout + r.stderr).strip().replace(chr(10), ' | ')[:500])
         (src / '.nx2a_sha').write_text(sha)
+        (src / '.nx2a_patch_version').write_text(f"{_payload().get('version', '')}:{sha}\n")
         old = None
         if REPO.exists():
             old = REPO.with_name(f'{REPO.name}.old{int(time.time())}'); REPO.rename(old)
