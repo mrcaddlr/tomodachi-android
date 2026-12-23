@@ -50,5 +50,11 @@
   "app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png": "7c8174126ba02021621bbf7a2be4f926fabc84ff",
   "app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png": "7892ff837000e8f7e23cdd3812b2c33a05023e48",
   "app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png": "17aa5084a335fac1147b42a74e65243579f1f571",
-  "app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png": "3ee981f80bfc78e4f62b2a91cd9f2e5e6252ecf2"
+  "app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png": "3ee981f80bfc78e4f62b2a91cd9f2e5e6252ecf2",
+  "app/src/main/res/values/colors.xml": "ceea006832a1a06b4768392d788f3b59ae3c5645",
+  "app/src/main/res/xml/file_paths.xml": "d64e310237d1e46949ad3f470d5984979fefeab7",
+  "build.gradle": "045ef9da1a85b080ef3cde687da8ce2b7575bc03",
+  "docs/COPY_DATA.md": "ae15dade6b8eaa7ee941e78f929ba0ceb18fa984",
+  "docs/SUPPORTED_GAMES.md": "ab979efdaaaebbfc4613e40e2cc95258c730ada5",
+  "gradle.properties": "37b1b0c48a2dd25f9694b7f6ed64f82b846646d3"
 }
