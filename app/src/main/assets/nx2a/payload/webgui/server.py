@@ -1279,7 +1279,8 @@ class H(BaseHTTPRequestHandler):
                 jobs = int(o.get('jobs') or 3)
             except (ValueError, OSError) as error:
                 return self.j({'started': False, 'error': str(error)}, 400)
-            return self.j({'started': start_job(command, 'update', {'data_pack': pack_path, 'jobs': jobs})})
+            started = start_job(command, 'update', {'data_pack': pack_path, 'jobs': jobs})
+            return self.j({'started': started, 'error': '' if started else 'Another task started first. Wait for it to finish, then try again.'})
         if u.path == '/api/renderer/diagnostics':
             try:
                 return self.j(configure_renderer_diagnostics(o.get('data'), o.get('enabled')))
