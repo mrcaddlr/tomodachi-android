@@ -123,11 +123,13 @@ A data pack created by an older version without a baseline needs one fresh full 
 
 ## Graphics and upscaling
 
-**AMD FidelityFX Super Resolution 1.0 (FSR 1)** is the selected upscaler. Its EASU pass performs edge-adaptive spatial upscaling and its optional RCAS pass applies contrast-adaptive sharpening. The renderer integration is still in progress. The app therefore disables the old SGSR switch and keeps new ports on the normal presentation path until the real FSR 1 pipeline is ready. The Advanced → Graphics page currently saves the intended RCAS sharpness preference without claiming that FSR is active.
+**AMD FidelityFX Super Resolution 1 (FSR 1)** now replaces the legacy SGSR fragment shader in the patched Vulkan presentation path. The EASU pass performs edge-adaptive spatial reconstruction directly from the completed game frame. It is enabled by default for new ports and can be switched off in Advanced → Graphics. If the FSR pipeline cannot be created, the renderer keeps its native Vulkan blit fallback.
+
+The optional RCAS contrast-adaptive sharpening pass is the next graphics task. The app saves the selected RCAS sharpness preference, but that preference is not active until RCAS is integrated. AMD's original MIT-licensed FSR 1 headers are bundled with the payload and copied into the pinned renderer during patching.
 
 FSR 1 is spatial reconstruction. It does not lower the game's internal render resolution by itself, and it is not a temporal upscaler. A separate renderer-level resolution change would be needed for performance gains from rendering fewer pixels. The pinned renderer's existing `DM_RENDER_SCALE` and `DM_DYN_SCALE` paths are title/engine-specific and have not been established for Tomodachi Life.
 
-The existing upstream SGSR code is documented for reference only and is disabled by the app. FSR 1 integration must use AMD's EASU and RCAS algorithms, keep native blit as a safe fallback, and preserve the game's output crop, orientation, letterboxing and Android overlay. No FPS improvement is claimed from FSR 1 alone.
+The FSR 1 EASU pass preserves the source crop, orientation and letterboxed destination rectangle. The Android overlay remains in the existing presentation scope. No FPS improvement is claimed from presentation upscaling alone.
 
 See [the upscaling architecture investigation](docs/UPSCALING.md) for the implementation plan and current limitations.
 
@@ -135,7 +137,7 @@ See [the upscaling architecture investigation](docs/UPSCALING.md) for the implem
 
 The remaining development work is intentionally ordered as follows:
 
-1. **FSR 1 renderer integration:** replace the legacy SGSR presentation path with AMD's EASU and RCAS passes, retaining the native blit fallback.
+1. **FSR 1 renderer integration:** finish the optional RCAS pass and connect the saved sharpness preference to it. EASU is already integrated with the native blit fallback.
 2. **Internal-resolution scaling:** investigate a separate safe renderer-level path for compatible scene targets. Keep native resolution as the fallback.
 3. **Graphics configuration:** finish FSR sharpness controls and automatic application to new data packs after the renderer is integrated.
 4. **Porting-pipeline efficiency:** keep improving incremental extraction, patch validation caching, staging reuse and memory-aware parallel work.
@@ -206,6 +208,7 @@ GitHub Actions is the reference build path because it prepares the native proot 
 ## Credits and licensing
 
 - [shirai91/nx2android](https://github.com/shirai91/nx2android) provides the porter, native runtime and Tomodachi game profile.
+- [AMD FidelityFX FSR 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) provides the EASU/RCAS algorithm headers under the included MIT license.
 - [mrcaddlr/nx2android-mobile](https://github.com/mrcaddlr/nx2android-mobile) provides the Android companion-app foundation. This dedicated project does not modify that repository.
 - [A2redweb/nx2android-android-port](https://github.com/A2redweb/nx2android-android-port) is part of the Android frontend lineage.
 
