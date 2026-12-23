@@ -22,11 +22,15 @@ class BaselinePackTests(unittest.TestCase):
         for path in (self.extracted, self.original, self.merged, self.pack):
             path.mkdir()
         (self.extracted / "metadata.bin").write_bytes(b"meta")
-        (self.extracted / "nca_header.bin").write_bytes(b"\\x00" * 0xC00)
+        (self.extracted / "nca_header.bin").write_bytes(b"\x00" * 0xC00)
         for path in (self.original, self.merged):
             (path / "same.bin").write_bytes(b"abc")
         (self.original / "changed.bin").write_bytes(b"old")
         (self.merged / "changed.bin").write_bytes(b"new")
+        packed_romfs = self.pack / "RomFS"
+        packed_romfs.mkdir()
+        (packed_romfs / "same.bin").write_bytes(b"abc")
+        (packed_romfs / "changed.bin").write_bytes(b"new")
         self.mapping = {
             "format": 2,
             "rawSize": 10,
