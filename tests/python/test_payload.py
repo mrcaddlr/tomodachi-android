@@ -91,6 +91,18 @@ class StageFolderTests(unittest.TestCase):
         self.assertTrue(link.is_symlink())
         self.assertEqual(link.read_bytes(), b"updated version")
 
+    def test_symlinked_internal_staging_folder_is_rejected(self):
+        import hashlib
+        source_id = hashlib.sha256(str(self.source.resolve()).encode("utf-8")).hexdigest()[:10]
+        self.server.GAMES.mkdir(parents=True)
+        outside = self.root / "outside"
+        outside.mkdir()
+        staged = self.server.GAMES / f"test-game-{source_id}"
+        staged.symlink_to(outside, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            self.server.stage_folder("/sdcard/test-game")
+
+
     def test_game_folder_requires_supported_game_files(self):
         empty = self.root / "empty"
         empty.mkdir()
