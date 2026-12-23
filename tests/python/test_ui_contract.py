@@ -85,6 +85,7 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn("technicalLogDialogScroll.setVerticalScrollBarEnabled(true)", self.main_activity)
         self.assertIn("technicalLogDialogText.setTextIsSelectable(true)", self.main_activity)
         self.assertIn("updateTechnicalLogDialog(snapshot)", self.main_activity)
+        self.assertIn("A previous local service is still active.", self.main_activity)
         self.assertIn('setNeutralButton("Copy log"', self.main_activity)
         self.assertNotIn("logLp = new LinearLayout.LayoutParams(-1, 150*p)", self.main_activity)
 
