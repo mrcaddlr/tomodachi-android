@@ -315,8 +315,8 @@ final class NativeUi {
             pageTitle.setText("Setup");
             pageSubtitle.setText("A quick health check of your build environment.");
         } else if ("port".equals(id)) {
-            pageTitle.setText("Home");
-            pageSubtitle.setText("Prepare your Tomodachi Life build.");
+            pageTitle.setText("Build");
+            pageSubtitle.setText("Choose your game, check the files, and build.");
         } else if ("drivers".equals(id)) {
             pageTitle.setText("Graphics");
             pageSubtitle.setText("Advanced renderer and driver tools.");
