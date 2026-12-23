@@ -54,7 +54,7 @@ For a data pack that already contains a valid update baseline:
 - [ ] Confirm the updated data pack remains at the selected location.
 - [ ] Transfer the updated pack with Shizuku and launch the game.
 
-The update-only path must use the existing data pack, the update NSP, and the configured keys. It must not ask for the original base-game dump again. Older packs without a baseline need one fresh full port before they can use this path.
+The update-only path must use the existing data pack, the update NSP, and the configured keys. It must not ask for the original base-game dump again. Older packs without a baseline need one fresh full port before they can use this path, provided baseline capture is supported for that game/layout.
 
 ## 5. Renderer diagnostics for internal-resolution research
 
