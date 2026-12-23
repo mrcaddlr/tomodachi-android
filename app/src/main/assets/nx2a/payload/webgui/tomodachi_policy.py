@@ -32,7 +32,7 @@ def mismatch_message(info=None):
 
 
 def folder_signature(folder):
-    """Fingerprint files so a different dump cannot be ported after inspection."""
+    """Record file paths and metadata so a changed selection must be inspected again."""
     root = Path(folder).resolve()
     rows = []
     for child in sorted(root.rglob("*"), key=lambda p: p.as_posix().casefold()):
