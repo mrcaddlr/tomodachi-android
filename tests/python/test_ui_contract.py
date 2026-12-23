@@ -77,6 +77,15 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn("Update game data", advanced)
         self.assertIn("startDataPackUpdate()", self.ui)
 
+    def test_first_run_technical_log_has_a_dedicated_scrollable_viewer(self):
+        self.assertIn('toggle.setText("View technical log")', self.main_activity)
+        self.assertIn("showTechnicalLogDialog()", self.main_activity)
+        self.assertIn("technicalLogDialogScroll.setVerticalScrollBarEnabled(true)", self.main_activity)
+        self.assertIn("technicalLogDialogText.setTextIsSelectable(true)", self.main_activity)
+        self.assertIn("updateTechnicalLogDialog(snapshot)", self.main_activity)
+        self.assertIn('setNeutralButton("Copy log"', self.main_activity)
+        self.assertNotIn("logLp = new LinearLayout.LayoutParams(-1, 150*p)", self.main_activity)
+
     def test_screenshot_workflow_captures_light_and_dark_app_screens(self):
         self.assertIn("android-actions/setup-android", self.screenshots)
         self.assertIn("build-light", self.screenshots)
