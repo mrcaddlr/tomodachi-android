@@ -820,7 +820,7 @@ final class NativeUi {
                 String message = result.optString(ok ? "message" : "error", ok ? "Renderer settings updated." : "Could not update renderer settings.");
                 if (rendererDiagStatus != null && "drivers".equals(page)) rendererDiagStatus.setText(message);
                 if (!ok) toast(message);
-                else toast(enabled ? "Render-pass capture prepared." : "Render-pass capture disabled.");
+                else toast(enabled ? "Graphics diagnostics prepared." : "Graphics diagnostics disabled.");
             });
         } catch (Exception error) {
             toast("Could not prepare renderer capture: " + error.getMessage());
@@ -890,20 +890,20 @@ final class NativeUi {
 
         LinearLayout diagnostics = card();
         diagnostics.addView(text("Renderer diagnostics", 20, TEXT, true));
-        addTop(diagnostics, text("Capture one Vulkan submission's render-pass map. It records colour and depth attachment sizes, formats, and pass information in the game log. It does not change resolution or improve FPS.", 13, MUTED, false), 6);
+        addTop(diagnostics, text("Capture one Vulkan submission's render-pass map and identify which parts of the game read GPU timestamps. This helps determine whether the game's own dynamic-resolution system can be steered. It does not change resolution or improve FPS.", 13, MUTED, false), 6);
         rendererDataFolder = field("Tomodachi data-pack folder");
         rendererDataFolder.setText(preferences.getString("renderer_data_folder", ""));
         addTop(diagnostics, rendererDataFolder, 9);
         Button browseRendererData = pill("Choose data-pack folder", false);
         addTop(diagnostics, browseRendererData, 7);
         browseRendererData.setOnClickListener(v -> activity.pickNativePath("renderer_data", true));
-        Button prepareRendererCapture = primary("Prepare one-submission capture");
+        Button prepareRendererCapture = primary("Prepare graphics diagnostics");
         addTop(diagnostics, prepareRendererCapture, 9);
         prepareRendererCapture.setOnClickListener(v -> configureRendererCapture(true));
         Button disableRendererCapture = pill("Disable capture", false);
         addTop(diagnostics, disableRendererCapture, 7);
         disableRendererCapture.setOnClickListener(v -> configureRendererCapture(false));
-        rendererDiagStatus = text("Choose the generated data-pack folder. The capture setting is written to env.txt and takes effect the next time the game starts.", 12, MUTED, false);
+        rendererDiagStatus = text("Choose the generated data-pack folder. The pass map and GPU timestamp callers are written to env.txt and take effect the next time the game starts.", 12, MUTED, false);
         addTop(diagnostics, rendererDiagStatus, 8);
         pageHost.addView(diagnostics);
 
