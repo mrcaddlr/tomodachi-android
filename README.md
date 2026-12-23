@@ -104,7 +104,7 @@ Install the generated game APK, then place the contents of its data pack in:
 
 The companion app includes wireless-debugging / Shizuku-assisted transfer support. Android restricts ordinary apps from writing to another app's `Android/data` directory, so the available transfer route depends on Android version and granted permissions.
 
-For manual transfer instructions and troubleshooting, see [Copying game data](docs/COPY_DATA.md).
+For manual transfer instructions and troubleshooting, see [Copying game data](docs/COPY_DATA.md). For physical-device gameplay and compatibility testing, see the [device validation checklist](docs/DEVICE_VALIDATION.md).
 
 ### Update an existing game
 
