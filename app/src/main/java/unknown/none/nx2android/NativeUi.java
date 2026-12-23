@@ -682,7 +682,7 @@ final class NativeUi {
         private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.Path path = new android.graphics.Path();
 
-        IslandIllustration(Activity context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        IslandIllustration(Activity context) { super(context); }
 
         private void fill(int color) {
             p.setColor(color); p.setStyle(android.graphics.Paint.Style.FILL); p.setShader(null);
@@ -1524,7 +1524,11 @@ final class NativeUi {
     }
 
     void onPicked(String id, String path) {
-        if ("folder".equals(id) && folder != null) folder.setText(path);
+        if ("folder".equals(id) && folder != null) {
+            folder.setText(path);
+            selectedGameFolder = path == null ? "" : path.trim();
+            applyGameDriverProfile();
+        }
         else if ("keys".equals(id) && keys != null) { keys.setText(path); saveConfig(); }
         else if ("setup_output".equals(id) && output != null) { output.setText(path); saveConfig(); }
         else if ("port_output".equals(id) && portOutput != null) portOutput.setText(path);
