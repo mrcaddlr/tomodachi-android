@@ -1172,7 +1172,7 @@ class H(BaseHTTPRequestHandler):
         if u.path == '/api/renderer/diagnostics':
             try:
                 return self.j(configure_renderer_diagnostics(o.get('data'), o.get('enabled')))
-            except ValueError as error:
+            except (ValueError, OSError, RuntimeError) as error:
                 return self.j({'ok': False, 'error': str(error)}, 400)
         if u.path == '/api/host':
             if job_active(): return self.j({"started": False, "error": "Wait for the current task to finish before updating a game's native runtime."}, 409)
