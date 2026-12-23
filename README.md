@@ -77,7 +77,7 @@ Do not upload game dumps, `prod.keys`, firmware, extracted game files or generat
 
 Open [GitHub Releases](https://github.com/mrcaddlr/tomodachi-android/releases) and install the latest alpha APK. If a release is unavailable, open [GitHub Actions](https://github.com/mrcaddlr/tomodachi-android/actions), select the newest successful `tomodachi-android` run, and download its `tomodachi-android-apk` artifact. The companion APK is the porting app, not the Nintendo game.
 
-A versioned alpha release may also appear on [GitHub Releases](https://github.com/mrcaddlr/tomodachi-android/releases). Release publishing currently depends on GitHub workflow-token permissions, so the successful Actions artifact is the reliable download source.
+The workflow publishes a versioned alpha and refreshes the stable `latest` download link. If GitHub denies release publication, the successful Actions artifact remains available.
 
 ### 2. Prepare your game files
 
@@ -115,7 +115,7 @@ See [the upscaling architecture investigation](docs/UPSCALING.md) for the existi
 
 ## Build and continuous integration
 
-Pushes to `main` and pull requests targeting `main` run the Android validation and APK build workflow.
+Pushes to `main` and pull requests targeting `main` run the Android validation and APK build workflow. UI-related changes also run the emulator screenshot workflow and publish a `ui-screenshots` artifact.
 
 The workflow currently:
 - runs the Python regression suite;
@@ -125,7 +125,11 @@ The workflow currently:
 - validates the compatibility patches against the pinned source;
 - runs JVM archive-extraction and core data-management regression tests;
 - prepares the Android build environment and builds the release APK against Android SDK Platform 36;
-- uploads the APK artifact and attempts a versioned alpha release for qualifying non-PR builds. If GitHub denies release access, the workflow artifact remains available.
+- assigns a monotonically increasing Android version code from the Actions run number;
+- verifies APK package identity, zip alignment, signature validity and signing-certificate continuity against the current latest release;
+- uploads the APK artifact, publishes a versioned alpha and refreshes the `latest` download alias for qualifying non-PR builds. If GitHub denies release access, the workflow artifact remains available.
+
+The release keystore is stored in a private draft release. Builds fail closed if the stable key cannot be read, rather than publishing an APK signed with a one-off key that could not update existing installations.
 
 Separate scheduled jobs refresh the trimmed Android NDK and prebuilt .NET tools. They are allowed to fail independently from the APK job. Check [GitHub Actions](https://github.com/mrcaddlr/tomodachi-android/actions) for the current run and its individual job results. A queued or in-progress run is not a successful build.
 
