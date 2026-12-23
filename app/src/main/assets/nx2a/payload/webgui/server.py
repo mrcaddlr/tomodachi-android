@@ -830,8 +830,10 @@ def build_port_args(o):
     if o.get('jobs'): a += ['--jobs', str(min(8, max(1, int(o['jobs']))))]
     driver = str(o.get('vulkan_driver') or '').strip()
     if driver == 'auto':
-        cached = DRIVER_INSPECTIONS.get(str(Path(o['folder']).resolve()), {})
-        driver = auto_driver_for_game(cached).get('driver', '')
+        # Keep the inspected result from the original shared-storage folder.
+        # o['folder'] is now the internal staging link directory, so looking up
+        # the inspection cache with it silently lost the detected Adreno GPU.
+        driver = auto_driver_for_game(info).get('driver', '')
     if driver and driver != 'system':
         source = Path(norm_path(driver)).expanduser().resolve()
         staged_root = (GAMES / '_drivers').resolve()
