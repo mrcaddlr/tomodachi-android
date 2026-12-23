@@ -27,6 +27,9 @@ jobs:
           gh release create tools --prerelease --title "Build tools (trimmed Android NDK)" --notes "Only the parts of NDK r27c that the ARM host build reads. Made by tools/make_ndk_lite.sh." 2>/dev/null || true
           gh release upload tools /tmp/ndk-lite-r27c.tar.xz /tmp/ndk-lite-r27c.tar.xz.sha256 --clobber
   prebuilt:
+    # Refresh the downloadable .NET tool bundle on the 6-hour schedule or when manually requested.
+    # APK pushes consume the already-published bundle and should not wait for another ARM build.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04-arm
     continue-on-error: true
     steps:
