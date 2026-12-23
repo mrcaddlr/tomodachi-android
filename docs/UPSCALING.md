@@ -111,7 +111,7 @@ A performance claim is valid only when GPU-bound scenes show a repeatable frame-
 - The renderer scales only compatible scene targets, not every texture indiscriminately.
 - UI, depth, Mii faces/hair, transparency, camera movement and post-processing remain correct.
 - Unsupported devices or games fall back safely with a clear diagnostic.
-- Benchmarks demonstrate repeatable GPU frame-time improvement on the Galaxy Z Fold6 / Adreno 750 before the feature is advertised as an FPS optimization.
+- Benchmarks demonstrate repeatable GPU frame-time improvement across representative supported Vulkan GPU families before the feature is advertised as an FPS optimization.
 
 ## Capturing a renderer pass map
 
