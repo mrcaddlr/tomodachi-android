@@ -1108,7 +1108,7 @@ final class NativeUi {
             if (complete != setupComplete) {
                 setupComplete = complete;
                 savePreference("setup_complete", complete);
-                updateNav();
+                
             }
             String state = complete ? "Setup complete" : missing + " required component" + (missing == 1 ? " needs" : "s need") + " attention";
             String summary = good + " of " + checks.length() + " checks passing";
