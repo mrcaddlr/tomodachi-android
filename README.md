@@ -1,139 +1,184 @@
 # Tomodachi Android
 
-**A dedicated Android porting app for Tomodachi Life: Living the Dream on Nintendo Switch.**
+**A dedicated Android porting companion for Tomodachi Life: Living the Dream on Nintendo Switch.**
 
-Tomodachi Android brings a focused, single-game workflow to Android. It uses the nx2android porter and its existing Tomodachi compatibility profile, wrapped in a dedicated companion app with title checks, Android-side setup, graphics-driver handling and a reproducible build pipeline.
+Tomodachi Android wraps the nx2android porter in a focused Android workflow: prepare the build environment, inspect the selected game, synchronize a pinned porter revision, build the Android package and data pack, then help install and transfer the generated files.
 
-This repository contains the app and compatibility integration. It does **not** contain the commercial game, firmware, decryption keys or extracted Nintendo content.
+> **Project status: alpha.** The companion APK is built by GitHub Actions. The project includes a pinned Tomodachi profile and a single-title porting pipeline. A successful CI build or port does not establish playable performance on a particular phone.
 
-> **Status:** early development. The project can be built by GitHub Actions, but a successful APK build is not proof of successful gameplay. The Galaxy Z Fold6 / Adreno 750 remains the primary device target and is not marked playable until it has been tested on-device.
+This repository contains the Android companion and compatibility integration. It does not contain the commercial game, firmware, decryption keys or extracted Nintendo content.
 
-## At a glance
+## Project profile
 
 | | |
 |---|---|
 | Game | Tomodachi Life: Living the Dream |
 | Nintendo title ID | `010051F0207B2000` |
-| Profiled game update | 1.0.4 (`v262144`) |
-| Game's Android package | `org.nx2a.tomodachilifelivingthedream` |
+| Supported profile update | 1.0.4 (`v262144`) |
+| Generated game package | `org.nx2a.tomodachilifelivingthedream` |
 | Companion app package | `org.nx2a.tomodachiport` |
 | Primary device target | Samsung Galaxy Z Fold6 |
 | Target hardware | Snapdragon 8 Gen 3 / Adreno 750 |
-| Android build architecture | ARM64 (`arm64-v8a`) |
-| Main development branch | `main` |
+| Companion architecture | ARM64 (`arm64-v8a`) |
+| Minimum Android version | Android 8.1 (API 27) |
+| Development branch | `main` |
 
-## Compatibility, without the guesswork
+## Compatibility status
 
-The pinned upstream porter revision is:
+The porter is pinned to:
 
-`shirai91/nx2android @ 5efb9bcc460ff69931513d697f863950e47575d6`
+```
+shirai91/nx2android
+5efb9bcc460ff69931513d697f863950e47575d6
+```
 
-That revision includes a Tomodachi profile for title ID `010051F0207B2000`, update 1.0.4 / `v262144`, and the Android package shown above. The profile includes its game-specific graphics settings, including the render condition needed for the Mii renderer's depth and colour passes.
+That revision contains the Tomodachi profile for title ID `010051F0207B2000`, update 1.0.4 / `v262144`, and the generated game package listed above. The profile includes game-specific graphics settings required by the Mii renderer.
 
-The upstream profile documents a playable test on a Lenovo Legion Y700 (TB322FC) with Snapdragon 8 Elite, Adreno 830 and Android 16. It reports 60 FPS in the tested sequence. **That is an upstream result on different hardware. It is not a performance claim for the Fold6.**
+The upstream profile reports a 60 FPS test on a Lenovo Legion Y700 (TB322FC) with Snapdragon 8 Elite, Adreno 830 and Android 16. This is an upstream result on different hardware, not a benchmark for the Galaxy Z Fold6.
 
-The Android app checks the inspected title ID, supported profile and expected game build before allowing a port. It also fingerprints the selected files at inspection time and asks for a fresh inspection if they change before the build starts.
+| Device | GPU | Status |
+|---|---|---|
+| Lenovo Legion Y700 TB322FC | Adreno 830 | Upstream profile reports playable; not independently tested by this project |
+| Samsung Galaxy Z Fold6 | Adreno 750 | Primary target; on-device verification pending |
 
-See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for the device test matrix and the exact checks required before changing the Fold6 status.
+The app validates the selected title ID, supported profile and expected update before porting. It also fingerprints the selected source files so a changed dump must be inspected again before the build proceeds.
 
-## Graphics and the Fold6 target
+See [Compatibility and device testing](docs/COMPATIBILITY.md) for the test matrix and required checks.
 
-The inherited Android front end includes automatic Vulkan-driver selection for game profiles that request a compatible driver. On the Fold6, the reported Adreno compute-pipeline issue makes driver compatibility an important test area.
+## What the app does
 
-A compatible Turnip driver may be selected when the required driver is installed and Auto mode is used. This is a workaround to investigate, not a guaranteed fix. It does not replace Android's system Vulkan driver, and selecting a driver does not prove the game boots or renders correctly.
+- Prepares an ARM64 proot workspace and its required build tools.
+- Synchronizes the exact porter revision pinned in the payload manifest.
+- Inspects the selected game and rejects unsupported title IDs or update profiles.
+- Applies and validates the project's Tomodachi compatibility patches.
+- Builds the Android game APK and its separate data pack.
+- Provides a Library for the generated game APK and data pack.
+- Includes Android installation and data-transfer helpers using wireless debugging / Shizuku.
+- Keeps generated port output available after the build completes.
+- Runs regression tests for payload policy, patching, archive extraction and Library operations.
 
-The following must be measured on the actual target device:
-
-- Game boot and island loading
-- Camera movement, menus and Mii creation
-- Mii face, hair and depth rendering
-- Audio continuity
-- Save, restart and load
-- Average frame rate, frame-time percentiles and dropped frames
-- Shader-compilation stutter
-- RAM use, temperature and sustained performance
-
-No Adreno 750 FPS target is promised until those tests have been run and recorded.
-
-## What the companion app provides
-
-- A dedicated Android application identity and Tomodachi-focused setup text.
-- A bundled ARM64 proot environment and local porter service.
-- Synchronization of a pinned porter revision rather than silently following upstream `main`.
-- A title-specific inspection gate before porting.
-- Game-specific app name and package selection, fixed to the upstream Tomodachi profile.
-- Vulkan-driver inspection and app-local driver staging.
-- Android installation and data-transfer helpers using supported Android debugging permissions.
-- Build logs and diagnostics to help identify setup or porter failures.
-
-The app is derived from the Android front end in [mrcaddlr/nx2android-mobile](https://github.com/mrcaddlr/nx2android-mobile). The original repository is not modified by this project.
+The companion app is a porting frontend and compatibility layer. It is not a Nintendo Switch emulator.
 
 ## Requirements
 
 You need:
 
-1. An ARM64 Android device. The Fold6 is the primary development target.
-2. Your own legally obtained copy of Tomodachi Life: Living the Dream.
-3. The matching game update required by the pinned profile, version 1.0.4.
-4. Your own `prod.keys` file.
-5. Enough free storage for the Android workspace, porter tools, temporary extracted files, APK and generated game data pack.
-6. Internet access for first-run setup and downloading the pinned porter and required build tools.
+1. An ARM64 Android device with a compatible Vulkan implementation.
+2. Your own legally obtained Tomodachi Life: Living the Dream base-game dump.
+3. The matching game update required by the pinned profile: version 1.0.4.
+4. Your own `prod.keys`.
+5. Enough free storage for the Android workspace, tools, temporary extracted files, APK and generated data pack.
+6. Internet access for first-run setup and downloading the pinned porter and required tools.
 
-**Do not upload game dumps, `prod.keys`, firmware, extracted game files or generated proprietary game data to this repository, GitHub Issues, or public release pages.** The app does not bundle them.
+Do not upload game dumps, `prod.keys`, firmware, extracted game files or generated proprietary game data to this repository, GitHub Issues or public release pages.
 
-## Build the Android app
+## Install and use
 
-The supported CI path is GitHub Actions.
+### 1. Download the companion app
 
-1. Open the repository's **Actions** tab.
-2. Select **tomodachi-android**.
-3. Run it with **Run workflow**, or push a change to `main`.
-4. Wait for the validation and APK build jobs to finish.
-5. Download the `tomodachi-android-apk` artifact from the successful run, or use the corresponding alpha release when one has been published.
+Open [GitHub Releases](https://github.com/mrcaddlr/tomodachi-android/releases) and choose the newest **Tomodachi Android alpha** release. The companion APK is the porting app, not the Nintendo game.
 
-The workflow checks the Python payload, shell syntax, Tomodachi profile identity and version in the pinned porter, compatibility patches, JVM regression tests, and Android release APK packaging.
+GitHub Actions also uploads a `tomodachi-android-apk` artifact for qualifying builds. Use an artifact only after its workflow run has completed successfully.
 
-A failed build should be debugged from the first failing Actions step and its full log. Do not treat an uploaded artifact from an earlier run as the output of a newer failed run.
+### 2. Prepare your game files
+
+Keep your source dump and update unchanged during inspection and porting. Have your own `prod.keys` ready. The app checks the title identity and supported update before allowing the build to continue.
+
+### 3. Run the port
+
+1. Install and open Tomodachi Android.
+2. Complete first-run environment setup.
+3. Select the folder containing the supported game files and provide the required key file.
+4. Run game inspection and confirm the detected title and update.
+5. Start the port and monitor the build log.
+6. When it completes, keep both generated outputs: the game APK and its matching data pack.
+
+### 4. Install the game and transfer its data
+
+Install the generated game APK, then place the contents of its data pack in:
+
+```
+/sdcard/Android/data/org.nx2a.tomodachilifelivingthedream/files/
+```
+
+The companion app includes wireless-debugging / Shizuku-assisted transfer support. Android restricts ordinary apps from writing to another app's `Android/data` directory, so the available transfer route depends on Android version and granted permissions.
+
+For manual transfer instructions and troubleshooting, see [Copying game data](docs/COPY_DATA.md).
+
+## Updating an existing port
+
+The project includes baseline and update-pack tooling intended to apply a compatible update to an existing generated data pack without requiring the original base dump to remain on the phone. This direction is designed for storage-limited devices.
+
+The update pipeline must validate the update, preserve the last known-good data pack if anything fails, and retain user data. Do not assume every update-import step is exposed in the app UI or ready for general use until the corresponding release notes confirm it.
+
+## Graphics and upscaling
+
+Universal renderer-level upscaling is an active investigation. The accepted direction is a renderer-level feature that can work across supported games and be controlled from the Library without re-porting a game.
+
+An FSR-style upscaler and measurable FPS gains are **not implemented or claimed** by the current alpha. Reducing internal resolution can reduce GPU workload, but the actual result depends on the renderer, bottleneck, device and implementation. A per-game resolution toggle is not a substitute for renderer-level upscaling. Any future mode needs image-quality and frame-time testing against native-resolution rendering.
+
+## Build and continuous integration
+
+Pushes to `main` and pull requests targeting `main` run the Android validation and APK build workflow.
+
+The workflow currently:
+- runs the Python regression suite;
+- validates bundled Python and shell syntax;
+- downloads the exact porter revision pinned by the payload manifest;
+- checks the Tomodachi title ID, update and package identity in that revision;
+- validates the compatibility patches against the pinned source;
+- runs JVM archive-extraction and Library regression tests;
+- prepares the Android build environment and builds the release APK;
+- publishes a versioned alpha release for qualifying non-PR builds.
+
+Separate scheduled jobs refresh the trimmed Android NDK and prebuilt .NET tools. They are allowed to fail independently from the APK job. Check [GitHub Actions](https://github.com/mrcaddlr/tomodachi-android/actions) for the current run and its individual job results. A queued or in-progress run is not a successful build.
 
 ### Local build prerequisites
 
 - JDK 17
 - Gradle 9.3.1
-- Android SDK Platform 37 and Android build-tools installed
-- ARM64-compatible build tools for generating the bundled proot and root filesystem assets
+- Android SDK Platform 37
+- The proot and rootfs assets generated by the helper scripts
 
-The CI workflow is the reference build because it also prepares the native proot and Ubuntu rootfs assets. A plain local Gradle invocation without those generated assets is not equivalent to the complete CI build.
+GitHub Actions is the reference build path because it prepares the native proot and Ubuntu root filesystem assets as part of the workflow. A plain Gradle build without those generated assets is not equivalent to the complete CI build.
 
-## Device testing
+## Device test checklist
 
-Use the checklist in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Record the device model, Android version, GPU driver version, game build and test outcome together. Keep build success, first boot and sustained gameplay as separate milestones.
+- [ ] Clean install and first-run environment setup
+- [ ] Porter synchronization and pinned patch validation
+- [ ] Correct title ID and update detection
+- [ ] APK and data-pack generation
+- [ ] Generated outputs remain available after port completion
+- [ ] Install and first boot on Galaxy Z Fold6 / Adreno 750
+- [ ] Clock/date handling and island loading
+- [ ] Camera movement, menus and Mii creation
+- [ ] Mii face, hair and depth rendering
+- [ ] Audio continuity
+- [ ] Save, restart and load
+- [ ] Frame-time consistency, shader stutter and dropped frames
+- [ ] Sustained thermal and battery behaviour
+- [ ] Any future upscaling mode compared with a native-resolution baseline
 
-Current device status:
-
-| Device | GPU | Status |
-|---|---|---|
-| Lenovo Legion Y700 TB322FC | Adreno 830 | Upstream profile reports playable; not a test performed by this project |
-| Samsung Galaxy Z Fold6 | Adreno 750 | Primary target; device verification pending |
-
-## Repository map
+## Repository layout
 
 | Path | Purpose |
 |---|---|
-| `app/` | Android companion app, manifest, UI and bundled assets |
-| `app/src/main/assets/nx2a/payload/` | Porter integration, local API, setup scripts and payload manifest |
-| `app/src/main/assets/nx2a/payload/webgui/tomodachi_policy.py` | Single-title and game-build validation |
+| `app/` | Android companion app |
+| `app/src/main/assets/nx2a/` | Launcher and bundled porting payload |
+| `app/src/main/assets/nx2a/payload/baseline/` | Data-pack baseline and update tooling |
+| `app/src/main/assets/nx2a/payload/webgui/` | Porting interface and single-title policy |
 | `tests/` | Python and JVM regression tests |
-| `tools/` | Proot, rootfs, manifest and native-tool build helpers |
+| `tools/` | Reproducible build-tool and Android packaging helpers |
 | `docs/COMPATIBILITY.md` | Device compatibility and test requirements |
-| `docs/COPY_DATA.md` | Manual data-pack transfer notes |
-| `.github/workflows/build.yml` | Validation, Android APK build and alpha release |
+| `docs/COPY_DATA.md` | Manual data-pack transfer instructions |
+| `.github/workflows/build.yml` | Validation, APK build and alpha publishing |
 
-## Upstream and attribution
+## Credits and licensing
 
 - [shirai91/nx2android](https://github.com/shirai91/nx2android) provides the porter, native runtime and Tomodachi game profile.
-- [mrcaddlr/nx2android-mobile](https://github.com/mrcaddlr/nx2android-mobile) provides the Android companion-app foundation.
-- [A2redweb/nx2android-android-port](https://github.com/A2redweb/nx2android-android-port) is part of the Android front-end lineage.
+- [mrcaddlr/nx2android-mobile](https://github.com/mrcaddlr/nx2android-mobile) provides the Android companion-app foundation. This dedicated project does not modify that repository.
+- [A2redweb/nx2android-android-port](https://github.com/A2redweb/nx2android-android-port) is part of the Android frontend lineage.
 
-Review the license and third-party notices for each upstream component before redistributing binaries or modified source. This repository should retain the required notices and attribution as the upstream components evolve.
+Review the license and third-party notices for each upstream component before redistributing source or binaries. Retain all required notices and attribution.
 
-Tomodachi Life and Nintendo are trademarks and intellectual property of Nintendo. This is an independent compatibility project and is not affiliated with, sponsored by or endorsed by Nintendo.
+Tomodachi Life, Nintendo Switch and related marks are trademarks of Nintendo. This is an independent compatibility project and is not affiliated with, sponsored by or endorsed by Nintendo.
