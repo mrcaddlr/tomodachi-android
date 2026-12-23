@@ -1099,13 +1099,11 @@ def ver(d):
 
 
 def configure_graphics_settings(raw_path, sr, sharpness, allowed_roots=None):
-    """Save FSR sharpness preferences while the legacy SGSR path remains disabled."""
+    """Save FSR 1 EASU enablement and the planned RCAS sharpness preference."""
     if not isinstance(raw_path, str) or not raw_path.strip():
         raise ValueError('Choose the Tomodachi data-pack folder first.')
     if not isinstance(sr, bool):
         raise ValueError('The upscaler setting must be enabled or disabled.')
-    if sr:
-        raise ValueError('Legacy SGSR is disabled. FSR 1.0 will be enabled only after its EASU/RCAS renderer integration is complete.')
     if isinstance(sharpness, bool) or not isinstance(sharpness, int) or sharpness not in (0, 25, 50, 75, 100):
         raise ValueError('Sharpness must be 0, 25, 50, 75 or 100.')
 
@@ -1177,7 +1175,7 @@ def configure_graphics_settings(raw_path, sr, sharpness, allowed_roots=None):
             pass
         raise ValueError(f'Could not save graphics preferences: {error}')
     return {'ok': True, 'changed': True,
-            'message': 'Legacy SGSR is off. The FSR sharpness preference is saved for the upcoming RCAS integration.',
+            'message': ('FSR 1 EASU enabled. RCAS sharpness is saved for the next renderer stage.' if sr else 'FSR 1 EASU disabled. Native presentation will be used.'),
             'path': str(settings_file)}
 
 
