@@ -291,7 +291,7 @@ class WorkCleanupTests(unittest.TestCase):
         (self.build / "intermediate.bin").write_bytes(b"temporary")
         apk = self.build / "Tomodachi.apk"
         apk.write_bytes(b"finished apk")
-        data = self.build / "Tomodachi-data"
+        data = self.build / "custom-output"
         data.mkdir()
         (data / "nx2a-data.json").write_text('{"title_id":"010051F0207B2000"}', encoding="utf-8")
         (data / "RomFS").mkdir()
