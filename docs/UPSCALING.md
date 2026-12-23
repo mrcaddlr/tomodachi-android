@@ -2,7 +2,7 @@
 
 ## Summary
 
-The pinned nx2android renderer currently contains **Snapdragon Game Super Resolution (SGSR) 1.0**, but the app has disabled that legacy switch. The selected replacement is **AMD FidelityFX Super Resolution 1 (FSR 1)**. Its renderer integration is not complete yet, so new data packs keep the upscaler off and use the native presentation path until EASU and RCAS are integrated.
+The pinned upstream nx2android renderer contains **Snapdragon Game Super Resolution (SGSR) 1.0**. The app's patcher now replaces its fragment shader with AMD **FidelityFX Super Resolution 1 EASU**. EASU is active in the shared Vulkan presentation pass; the optional RCAS sharpening pass remains outstanding. New data packs enable EASU by default, and native blit remains the fallback if the pipeline cannot be created.
 
 The pinned renderer also contains two selective dynamic-resolution mechanisms, but neither is a proven universal solution for Tomodachi Life:
 
@@ -28,12 +28,13 @@ Relevant files:
 - `nxnative/dm/android/gfx_vk_exec_*.inc` — render-pass, draw, viewport and scissor replay.
 - `nxnative/dm/settings.tsv` — registry for runtime environment settings.
 
-The current presentation pass:
+The patched presentation pass:
 - reads the game's completed output texture;
-- uses SGSR 1.0 instead of the ordinary bilinear Vulkan blit when the Super resolution setting is enabled and the output is being enlarged;
-- performs the filter in the presentation submission, without an intermediate full-frame image readback;
-- draws the Android overlay in the same presentation scope after the game image;
-- exposes a Sharpness control alongside the upscaler.
+- uses AMD FSR 1 EASU instead of the ordinary Vulkan blit when the Super resolution setting is enabled and the output is being enlarged;
+- supplies EASU's four constant vectors from the selected source crop, source dimensions and destination rectangle;
+- performs reconstruction in the presentation submission, without a CPU readback;
+- draws the Android overlay in the existing presentation scope after the game image;
+- keeps the RCAS sharpness preference in the data-pack settings for the follow-up pass, but does not apply sharpening yet.
 
 The existing control is `sr=` in the game's `settings.txt` and the in-game pause menu. `DM_VK_SR` is a debug override for testing. Sharpness is controlled separately by `sharpness=` / `DM_VK_SR_SHARP`.
 
