@@ -23,6 +23,8 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn("configureBuildSpeedPicker()", self.ui)
         self.assertIn("selectedGameFolder = path == null ? \"\" : path.trim();", self.ui)
         self.assertIn("applyGameDriverProfile();", self.ui)
+        self.assertIn("Everything is ready. Your island is waiting.", self.ui)
+        self.assertIn('putString("default_jobs", String.valueOf(jobsCount))', self.ui)
 
     def test_build_progress_logs_and_outputs_share_the_build_screen(self):
         build_page = self.ui.split("private void buildPort()", 1)[1].split(
