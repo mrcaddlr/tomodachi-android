@@ -49,6 +49,74 @@ class RemovePathsTests(unittest.TestCase):
         self.assertEqual(self.server.remove_paths(["/etc/passwd"])[0][1], "not allowed")
         self.assertEqual(self.server.remove_paths(["/tmp/../etc/passwd"])[0][1], "not allowed")
 
+class JobLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.server = load_server()
+        self.root = Path(tempfile.mkdtemp(prefix="nx2a-job-"))
+        self.original_repo = self.server.REPO
+        self.server.REPO = self.root
+        (self.root / "porter").mkdir()
+        (self.root / "porter" / "cli.py").write_text("# test stub", encoding="utf-8")
+        self.server.CANCEL.clear()
+        self.server.JOB.update(
+            p=None, lines=[], done=True, code=None, failure="", kind="",
+            stage="", frac=None, seq=self.server.JOB.get("seq", 0),
+            starting=False, started_at=0, keep=False, fps60=False,
+        )
+
+    def tearDown(self):
+        process = self.server.JOB.get("p")
+        if process is not None and process.poll() is None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait(timeout=5)
+        self.server.CANCEL.clear()
+        self.server.REPO = self.original_repo
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def wait_for_job(self, timeout=8):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self.server.JOB.get("done"):
+                return
+            time.sleep(0.05)
+        self.fail("build worker did not finish before the test timeout")
+
+    def test_worker_captures_output_and_returns_success(self):
+        started = self.server.start_job(
+            [sys.executable, "-c", "print('job output')"], kind="test"
+        )
+        self.assertTrue(started)
+        self.wait_for_job()
+        self.assertEqual(self.server.JOB["code"], 0)
+        self.assertIn("job output", self.server.JOB["lines"])
+
+    def test_cancelled_process_is_reaped_and_reported_as_failure(self):
+        started = self.server.start_job(
+            [sys.executable, "-c", "import time; print('started', flush=True); time.sleep(20)"],
+            kind="test",
+        )
+        self.assertTrue(started)
+        deadline = time.time() + 5
+        process = None
+        while time.time() < deadline:
+            process = self.server.JOB.get("p")
+            if process is not None:
+                break
+            time.sleep(0.02)
+        self.assertIsNotNone(process, "porter process was not started")
+        self.server.CANCEL.set()
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        self.wait_for_job()
+        self.assertNotEqual(self.server.JOB["code"], 0)
+        self.assertTrue(process.poll() is not None)
+
+
 class StageFolderTests(unittest.TestCase):
     def setUp(self):
         self.server = load_server()
