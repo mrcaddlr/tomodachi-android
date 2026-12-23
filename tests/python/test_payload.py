@@ -351,7 +351,9 @@ class DeviceGraphicsInfoTests(unittest.TestCase):
         self.server.cfg = lambda: {"turnip": ""}
         result = self.server.auto_driver_for_game({"title_id": "010051F0207B2000"})
         self.assertEqual(result["driver"], "")
-        self.assertIn("Install a compatible Turnip driver", result["reason"])
+        self.assertTrue(result["auto_install_turnip"])
+        self.assertIn("install a checksum-verified Turnip build", result["reason"])
+        self.assertIn("Android system Vulkan", result["reason"])
 
     def test_known_game_override_uses_only_an_existing_configured_driver(self):
         os.environ["NX2A_DEVICE_GPU"] = "Adreno 750"
@@ -374,7 +376,9 @@ class DeviceGraphicsInfoTests(unittest.TestCase):
         self.server.cfg = lambda: {"turnip": str(driver)}
         result = self.server.auto_driver_for_game({"title_id": "010051F0207B2000"})
         self.assertEqual(result["driver"], "")
-        self.assertIn("No verified game-specific override", result["reason"])
+        self.assertFalse(result["auto_install_turnip"])
+        self.assertIn("outside the verified Turnip range", result["reason"])
+        self.assertIn("Android system Vulkan", result["reason"])
 
 
 class WorkCleanupTests(unittest.TestCase):
