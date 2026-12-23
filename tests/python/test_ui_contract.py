@@ -93,6 +93,10 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn("loadOrCreateServerToken()", self.proot_service)
         self.assertIn('saved.matches("[0-9a-f]{48}")', self.proot_service)
         self.assertIn("token = loadOrCreateServerToken();", self.proot_service)
+        self.assertIn("isAuthenticatedApiReady()", self.proot_service)
+        self.assertIn('connection.setRequestProperty("Cookie", "nx2a=" + token)', self.proot_service)
+        self.assertIn("status.has(\"version\") && status.has(\"porter\")", self.proot_service)
+        self.assertIn("A local porter service is already using port", self.proot_service)
 
     def test_local_api_plain_text_errors_do_not_leak_json_parser_exceptions(self):
         request = self.ui.split("private void request(", 1)[1].split(
