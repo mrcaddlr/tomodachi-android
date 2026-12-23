@@ -347,6 +347,8 @@ public class MainActivity extends Activity {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(18*p, 8*p, 18*p, 8*p);
+        body.setLayoutParams(new ViewGroup.LayoutParams(-1,
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.68f)));
 
         TextView heading = new TextView(this);
         heading.setText("Technical setup log");
