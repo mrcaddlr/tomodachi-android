@@ -49,6 +49,80 @@ class RemovePathsTests(unittest.TestCase):
         self.assertEqual(self.server.remove_paths(["/etc/passwd"])[0][1], "not allowed")
         self.assertEqual(self.server.remove_paths(["/tmp/../etc/passwd"])[0][1], "not allowed")
 
+class DeviceGraphicsInfoTests(unittest.TestCase):
+    def setUp(self):
+        self.server = load_server()
+        self.saved = {
+            key: os.environ.get(key)
+            for key in ("NX2A_DEVICE_GPU", "NX2A_DEVICE_SOC", "NX2A_DEVICE_MODEL",
+                        "NX2A_ANDROID_API", "NX2A_DEVICE_ABI")
+        }
+
+    def tearDown(self):
+        for key, value in self.saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def test_adreno_750_is_classified_as_adreno_7xx(self):
+        os.environ.update(
+            NX2A_DEVICE_GPU="Adreno (TM) 750",
+            NX2A_DEVICE_SOC="Snapdragon 8 Gen 3",
+            NX2A_DEVICE_MODEL="Test phone",
+            NX2A_ANDROID_API="36",
+            NX2A_DEVICE_ABI="arm64-v8a",
+        )
+        info = self.server.device_graphics_info()
+        self.assertEqual(info["family"], "Adreno 7xx")
+        self.assertTrue(info["turnip_supported"])
+        self.assertEqual(info["soc"], "Snapdragon 8 Gen 3")
+        self.assertEqual(info["abi"], "arm64-v8a")
+
+    def test_adreno_8xx_is_not_misclassified_as_a_supported_turnip_family(self):
+        os.environ["NX2A_DEVICE_GPU"] = "Adreno 830"
+        info = self.server.device_graphics_info()
+        self.assertEqual(info["family"], "Adreno 8xx")
+        self.assertFalse(info["turnip_supported"])
+
+    def test_mali_uses_the_vendor_driver_family(self):
+        os.environ["NX2A_DEVICE_GPU"] = "Mali-G720"
+        info = self.server.device_graphics_info()
+        self.assertEqual(info["family"], "Mali")
+        self.assertFalse(info["turnip_supported"])
+
+    def test_known_game_override_requires_an_installed_driver(self):
+        os.environ["NX2A_DEVICE_GPU"] = "Adreno 750"
+        self.server.profile_vulkan_driver = lambda info: ""
+        self.server.cfg = lambda: {"turnip": ""}
+        result = self.server.auto_driver_for_game({"title_id": "010051F0207B2000"})
+        self.assertEqual(result["driver"], "")
+        self.assertIn("Install a compatible Turnip driver", result["reason"])
+
+    def test_known_game_override_uses_only_an_existing_configured_driver(self):
+        os.environ["NX2A_DEVICE_GPU"] = "Adreno 750"
+        self.server.profile_vulkan_driver = lambda info: ""
+        driver = self.root_driver()
+        self.server.cfg = lambda: {"turnip": str(driver)}
+        result = self.server.auto_driver_for_game({"title_id": "010051F0207B2000"})
+        self.assertEqual(result["driver"], str(driver))
+
+    def root_driver(self):
+        fd, name = tempfile.mkstemp(prefix="nx2a-driver-")
+        os.close(fd)
+        self.addCleanup(lambda: Path(name).unlink(missing_ok=True))
+        return Path(name)
+
+    def test_known_game_override_does_not_force_turnip_on_adreno_8xx(self):
+        os.environ["NX2A_DEVICE_GPU"] = "Adreno 830"
+        self.server.profile_vulkan_driver = lambda info: ""
+        driver = self.root_driver()
+        self.server.cfg = lambda: {"turnip": str(driver)}
+        result = self.server.auto_driver_for_game({"title_id": "010051F0207B2000"})
+        self.assertEqual(result["driver"], "")
+        self.assertIn("No verified game-specific override", result["reason"])
+
+
 class WorkCleanupTests(unittest.TestCase):
     """Successful builds must retain final APKs and data packs during cleanup."""
 
