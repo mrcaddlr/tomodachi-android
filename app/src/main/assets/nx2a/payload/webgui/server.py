@@ -686,7 +686,7 @@ def remove_paths(paths):
 
 
 def stage_folder(folder):
-    """The porter builds next to the game folder and /sdcard cannot run programs: link the game files into internal storage."""
+    """Link shared-storage game dumps into internal storage, reusing unchanged staging links."""
     p = Path(folder)
     if not str(p).startswith(('/sdcard', '/storage')): return str(p)
     slug = re.sub(r'[^A-Za-z0-9._-]+', '_', p.name) or 'game'
@@ -695,13 +695,37 @@ def stage_folder(folder):
     if d.is_symlink() or (d.exists() and not d.is_dir()):
         raise ValueError(f'the internal staging folder is not a real directory: {d}')
     d.mkdir(parents=True, exist_ok=True)
-    for old in d.iterdir():   # links left by an earlier port of this folder: the game files may have been moved or deleted since, and a dangling link crashes the porter
-        if old.is_symlink() and old.suffix.lower() in GAME_EXT: old.unlink()
-    for f in p.iterdir():
-        if f.suffix.lower() in GAME_EXT:
-            t = d / f.name
-            if t.is_symlink() or t.exists(): t.unlink()
-            t.symlink_to(f)
+
+    expected = {}
+    for source in p.iterdir():
+        if source.suffix.lower() in GAME_EXT and (source.is_file() or source.is_symlink()):
+            expected[source.name] = source
+
+    # Keep valid links in place. Recreating them on every inspection and build
+    # adds avoidable filesystem work and can briefly leave the staging tree empty.
+    for existing in d.iterdir():
+        if not existing.is_symlink() or existing.suffix.lower() not in GAME_EXT:
+            continue
+        source = expected.get(existing.name)
+        try:
+            unchanged = source is not None and existing.resolve(strict=False) == source.resolve(strict=False)
+        except OSError:
+            unchanged = False
+        if not unchanged:
+            existing.unlink()
+
+    for name, source in expected.items():
+        target = d / name
+        if target.is_symlink():
+            try:
+                if target.resolve(strict=False) == source.resolve(strict=False):
+                    continue
+            except OSError:
+                pass
+            target.unlink()
+        elif target.exists():
+            raise ValueError(f'the internal staging path is occupied by a non-link: {target}')
+        target.symlink_to(source)
     return str(d)
 
 
