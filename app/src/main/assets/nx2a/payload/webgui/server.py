@@ -378,7 +378,7 @@ def start_job(argv, kind='', options=None):
         opts = options or {}
         task_name = 'Game data update' if kind == 'update' else 'Build'
         prep_stage = 'Preparing update environment' if kind == 'update' else 'Preparing port environment'
-        JOB.update(p=None, lines=[f'{task_name} request accepted. Preparing the environment...'], done=False, code=None, failure='', kind=kind, stage=prep_stage, frac=None, seq=JOB['seq'] + 1, starting=True, started_at=time.time(), keep=bool(opts.get('keep_work')), fps60=bool(opts.get('fps60')), data_pack=str(opts.get('data_pack') or ''))
+        JOB.update(p=None, lines=[f'{task_name} request accepted. Preparing the environment...'], done=False, code=None, failure='', kind=kind, stage=prep_stage, frac=None, seq=JOB['seq'] + 1, starting=True, started_at=time.time(), keep=bool(opts.get('keep_work')), fps60=bool(opts.get('fps60')), data_pack=str(opts.get('data_pack') or ''), out=str(opts.get('out') or ''), graphics_sr=bool(opts.get('graphics_sr', False)), graphics_sharpness=opts.get('graphics_sharpness', 0))
 
     def job_log(message):
         line = str(message)
@@ -496,6 +496,35 @@ def start_job(argv, kind='', options=None):
                 elif devfail and JOB['code'] != 0:
                     JOB['lines'].append('HINT: this game\'s shaders need a device connected over adb. Pair the phone through its Wireless debugging settings before retrying. The finished APK can still be installed from the Build screen, and Shizuku can transfer the data pack.')
             except Exception: pass
+        if JOB['kind'] == 'port' and JOB['code'] == 0:
+            try:
+                raw_out = JOB.get('out') or cfg().get('out') or str(DEFAULT_OUT)
+                output_dir = Path(raw_out).expanduser()
+                if not output_dir.is_absolute(): output_dir = REPO / output_dir
+                output_dir = output_dir.resolve()
+                started_at = float(JOB.get('started_at') or 0)
+                candidates = []
+                for data_dir in output_dir.iterdir():
+                    if not data_dir.is_dir() or data_dir.is_symlink(): continue
+                    marker = data_dir / 'nx2a-data.json'
+                    if marker.is_symlink() or not marker.is_file(): continue
+                    try:
+                        metadata = json.loads(marker.read_text(encoding='utf-8'))
+                        stamp = max(data_dir.stat().st_mtime, marker.stat().st_mtime)
+                    except (OSError, ValueError):
+                        continue
+                    if metadata.get('package') == ANDROID_PACKAGE and stamp >= started_at - 5:
+                        candidates.append((stamp, data_dir))
+                if not candidates:
+                    JOB['lines'].append('Graphics defaults were not applied automatically because the new data pack could not be located. Open Graphics and apply them to the finished pack.')
+                else:
+                    _, data_dir = max(candidates, key=lambda item: item[0])
+                    result = configure_graphics_settings(
+                        str(data_dir), bool(JOB.get('graphics_sr', False)),
+                        int(JOB.get('graphics_sharpness', 0)), allowed_roots=[output_dir])
+                    JOB['lines'].append('Graphics defaults saved to the new data pack. Copy the updated pack to the game to apply them.')
+            except Exception as error:
+                JOB['lines'].append(f'Graphics defaults could not be applied automatically: {error}. Open Graphics to apply them to the finished pack.')
         if JOB['kind'] == 'port' and JOB['code'] == 0:
             # clean_work protects every discovered APK and completed data pack,
             # including outputs configured inside the build directory.
