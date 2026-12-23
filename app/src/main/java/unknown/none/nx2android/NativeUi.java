@@ -799,6 +799,37 @@ final class NativeUi {
         else buildSpeedHint.setText("Custom speed · " + count + " tasks");
     }
 
+    private void configureGraphicsSettings(boolean enabled, int sharpness) {
+        String path = rendererDataFolder == null ? "" : rendererDataFolder.getText().toString().trim();
+        if (path.isEmpty()) {
+            toast("Choose the Tomodachi data-pack folder first.");
+            return;
+        }
+        if (!ProotService.ready) {
+            toast("Open Setup and wait for the local service to become ready.");
+            return;
+        }
+        try {
+            JSONObject body = new JSONObject();
+            body.put("data", path);
+            body.put("sr", enabled);
+            body.put("sharpness", sharpness);
+            post("/api/graphics/settings", body, result -> {
+                boolean ok = result.optBoolean("ok");
+                String message = result.optString(ok ? "message" : "error",
+                        ok ? "Graphics preferences saved to the data pack." : "Could not save graphics preferences.");
+                if (driverStatus != null && "drivers".equals(page)) {
+                    driverStatus.setText(message);
+                    driverStatus.setTextColor(ok ? GREEN : RED);
+                }
+                if (!ok) toast(message);
+                else toast("Graphics preferences saved to the data pack.");
+            });
+        } catch (Exception error) {
+            toast("Could not save graphics preferences: " + error.getMessage());
+        }
+    }
+
     private void configureRendererCapture(boolean enabled) {
         String path = rendererDataFolder == null ? "" : rendererDataFolder.getText().toString().trim();
         if (path.isEmpty()) {
@@ -916,15 +947,38 @@ final class NativeUi {
         addTop(intro, driverDeviceInfo, 12);
         pageHost.addView(intro);
 
+        LinearLayout graphicsSettings = card();
+        graphicsSettings.addView(text("Graphics preferences", 20, TEXT, true));
+        addTop(graphicsSettings, text("Set the default presentation upscaler and sharpness for this data pack. These settings are saved with the pack and can still be changed from the game's pause menu.", 13, MUTED, false), 6);
+        rendererDataFolder = field("Tomodachi data-pack folder");
+        rendererDataFolder.setText(preferences.getString("renderer_data_folder", ""));
+        addTop(graphicsSettings, rendererDataFolder, 9);
+        Button browseRendererData = pill("Choose data-pack folder", false);
+        addTop(graphicsSettings, browseRendererData, 7);
+        browseRendererData.setOnClickListener(v -> activity.pickNativePath("renderer_data", true));
+        CheckBox superResolution = check("Enable SGSR 1.0 upscaling");
+        superResolution.setChecked(preferences.getBoolean("graphics_sr", false));
+        addTop(graphicsSettings, checkRow(superResolution, "Improves edge reconstruction when the finished game image is enlarged. It does not lower internal render resolution or guarantee higher FPS."), 9);
+        IslandMenuSpinner sharpnessSpinner = new IslandMenuSpinner(activity);
+        sharpnessSpinner.setMenuTitle("Choose sharpness");
+        sharpnessSpinner.setAdapter(islandMenuAdapter(java.util.Arrays.asList("0 · Natural", "25 · Subtle", "50 · Balanced", "75 · Crisp", "100 · Strong")));
+        sharpnessSpinner.setSelection(Math.max(0, Math.min(4, preferences.getInt("graphics_sharpness", 25) / 25)));
+        addTop(graphicsSettings, text("Upscaling sharpness", 13, TEXT, true), 9);
+        addTop(graphicsSettings, sharpnessSpinner, 6);
+        Button applyGraphics = primary("Apply graphics settings");
+        addTop(graphicsSettings, applyGraphics, 9);
+        applyGraphics.setOnClickListener(v -> {
+            int sharpness = sharpnessSpinner.getSelectedItemPosition() * 25;
+            boolean enabled = superResolution.isChecked();
+            preferences.edit().putBoolean("graphics_sr", enabled).putInt("graphics_sharpness", sharpness)
+                    .putString("renderer_data_folder", rendererDataFolder.getText().toString().trim()).apply();
+            configureGraphicsSettings(enabled, sharpness);
+        });
+        pageHost.addView(graphicsSettings);
+
         LinearLayout diagnostics = card();
         diagnostics.addView(text("Renderer diagnostics", 20, TEXT, true));
         addTop(diagnostics, text("Capture one Vulkan submission's render-pass map and identify which parts of the game read GPU timestamps. This helps determine whether the game's own dynamic-resolution system can be steered. It does not change resolution or improve FPS.", 13, MUTED, false), 6);
-        rendererDataFolder = field("Tomodachi data-pack folder");
-        rendererDataFolder.setText(preferences.getString("renderer_data_folder", ""));
-        addTop(diagnostics, rendererDataFolder, 9);
-        Button browseRendererData = pill("Choose data-pack folder", false);
-        addTop(diagnostics, browseRendererData, 7);
-        browseRendererData.setOnClickListener(v -> activity.pickNativePath("renderer_data", true));
         Button prepareRendererCapture = primary("Prepare graphics diagnostics");
         addTop(diagnostics, prepareRendererCapture, 9);
         prepareRendererCapture.setOnClickListener(v -> configureRendererCapture(true));
