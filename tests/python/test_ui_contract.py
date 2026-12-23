@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "app/src/main/java/unknown/none/nx2android/NativeUi.java"
 GRADLE = ROOT / "app/build.gradle"
 README = ROOT / "README.md"
+SCREENSHOTS = ROOT / ".github/workflows/ui-screenshots.yml"
 
 
 class TomodachiUiContractTests(unittest.TestCase):
@@ -14,6 +15,7 @@ class TomodachiUiContractTests(unittest.TestCase):
         cls.ui = UI.read_text(encoding="utf-8")
         cls.gradle = GRADLE.read_text(encoding="utf-8")
         cls.readme = README.read_text(encoding="utf-8")
+        cls.screenshots = SCREENSHOTS.read_text(encoding="utf-8")
 
     def test_primary_build_screen_contains_the_island_hero_and_simple_flow(self):
         self.assertIn("IslandIllustration", self.ui)
@@ -68,6 +70,15 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn("Optional build settings", advanced)
         self.assertIn("Graphics and drivers", advanced)
         self.assertIn("Build environment", advanced)
+
+    def test_screenshot_workflow_captures_light_and_dark_app_screens(self):
+        self.assertIn("android-actions/setup-android", self.screenshots)
+        self.assertIn("build-light", self.screenshots)
+        self.assertIn("advanced-light", self.screenshots)
+        self.assertIn("graphics-light", self.screenshots)
+        self.assertIn("settings-light", self.screenshots)
+        self.assertIn("build-dark", self.screenshots)
+        self.assertNotIn("yes | sdkmanager", self.screenshots)
 
     def test_documentation_matches_the_single_build_screen(self):
         self.assertIn("one main **Build** screen", self.readme)
