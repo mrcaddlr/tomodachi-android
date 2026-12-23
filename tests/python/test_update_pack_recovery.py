@@ -29,7 +29,16 @@ class UpdatePackRecoveryTests(unittest.TestCase):
         (path / "mods").mkdir()
         (path / "baseline").mkdir()
         (path / "mods" / "main").write_bytes(b"arm64 main")
-        (path / "baseline" / "extents.json").write_text('{"format":2}', encoding="utf-8")
+        (path / "baseline" / "metadata.bin").write_bytes(b"metadata")
+        (path / "baseline" / "nca_header.bin").write_bytes(b"\\x00" * 0xC00)
+        (path / "baseline" / "extents.json").write_text(
+            json.dumps({
+                "format": 2,
+                "rawSize": 1,
+                "nca": {"titleId": "010051F0207B2000"}
+            }),
+            encoding="utf-8",
+        )
         (path / "nx2a-data.json").write_text(
             json.dumps({"title_id": "010051F0207B2000"}), encoding="utf-8"
         )
@@ -52,7 +61,12 @@ class UpdatePackRecoveryTests(unittest.TestCase):
         (self.pack / "mods").mkdir()
         (self.pack / "baseline").mkdir()
         (self.pack / "mods" / "main").write_bytes(b"main")
-        (self.pack / "baseline" / "extents.json").write_text("{}", encoding="utf-8")
+        (self.pack / "baseline" / "metadata.bin").write_bytes(b"metadata")
+        (self.pack / "baseline" / "nca_header.bin").write_bytes(b"\\x00" * 0xC00)
+        (self.pack / "baseline" / "extents.json").write_text(
+            json.dumps({"format": 2, "rawSize": 1, "nca": {"titleId": "010051F0207B2000"}}),
+            encoding="utf-8",
+        )
         external = self.root / "outside.json"
         external.write_text('{"title_id":"010051F0207B2000"}', encoding="utf-8")
         (self.pack / "nx2a-data.json").symlink_to(external)
