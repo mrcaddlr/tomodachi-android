@@ -115,15 +115,15 @@ A performance claim is valid only when GPU-bound scenes show a repeatable frame-
 
 ## Capturing a renderer pass map
 
-The Graphics page can prepare the pinned renderer's existing one-submission diagnostic. Choose the generated Tomodachi data-pack folder and select **Prepare one-submission capture**. The app validates \`nx2a-data.json\` and updates only its \`env.txt\`; existing environment settings are preserved. Copy the updated data pack to the installed game's files folder before launching.
+The Graphics page can prepare the pinned renderer's existing one-submission diagnostic. Choose the generated Tomodachi data-pack folder and select **Prepare one-submission capture**. The app validates `nx2a-data.json` and updates only its `env.txt`; existing environment settings are preserved. Copy the updated data pack to the installed game's files folder before launching.
 
-The renderer reads \`DM_VK_TRACE_PASS=-2\` from \`env.txt\` and lists the passes in one submission. This is a diagnostic snapshot, not a persistent trace and not a render-scale control. It is intended to establish an initial map of colour/depth attachment dimensions and pass structure. The game's \`log.txt\` is written under:
+The renderer reads `DM_VK_TRACE_PASS=-2` from `env.txt` and lists the passes in one submission. This is a diagnostic snapshot, not a persistent trace and not a render-scale control. It is intended to establish an initial map of colour/depth attachment dimensions and pass structure. The game's `log.txt` is written under:
 
-\`\`\`
+```
 /sdcard/Android/data/org.nx2a.tomodachilifelivingthedream/files/log.txt
-\`\`\`
+```
 
-After collecting the log, use **Disable capture** in the Graphics page and copy the updated data pack again. This removes only the line managed by Tomodachi Android and preserves any pre-existing \`DM_VK_TRACE_PASS\` value and other settings. The renderer capture does not alter the game image or claim an FPS improvement.
+After collecting the log, use **Disable capture** in the Graphics page and copy the updated data pack again. This removes only the line managed by Tomodachi Android and preserves any pre-existing `DM_VK_TRACE_PASS` value and other settings. The renderer capture does not alter the game image or claim an FPS improvement.
 
 ## Current status
 
