@@ -41,7 +41,7 @@ The upstream profile reports a 60 FPS test on a Lenovo Legion Y700 (TB322FC) wit
 | Lenovo Legion Y700 TB322FC | Adreno 830 | Upstream profile reports playable; not independently tested by this project |
 | Samsung Galaxy Z Fold6 | Adreno 750 | Primary target; on-device verification pending |
 
-The app validates the selected title ID, supported profile and expected update before porting. It also fingerprints the selected source files so a changed dump must be inspected again before the build proceeds.
+The app validates the selected title ID, supported profile and expected update before porting. It also records a signature of the selected file paths and metadata, requiring a fresh inspection if the selection changes before the build proceeds.
 
 See [Compatibility and device testing](docs/COMPATIBILITY.md) for the test matrix and required checks.
 
