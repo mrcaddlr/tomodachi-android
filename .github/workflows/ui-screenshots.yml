@@ -9,13 +9,15 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v4.0.4
+        with:
+          cmdline-tools-version: '15859902'
+          accept-android-sdk-licenses: 'true'
+          packages: 'platforms;android-36;build-tools;36.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.3.1' }
       - name: Build debug APK
-        run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          yes | sdkmanager "platforms;android-36"
-          gradle --no-daemon assembleDebug
+        run: gradle --no-daemon assembleDebug
       - name: Capture screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -27,19 +29,66 @@ jobs:
           script: |
             set -eu
             adb install -r app/build/outputs/apk/debug/*.apk
-            adb shell settings put system font_scale 1.3
+            adb shell pm grant org.nx2a.tomodachiport android.permission.READ_EXTERNAL_STORAGE
+            adb shell pm grant org.nx2a.tomodachiport android.permission.WRITE_EXTERNAL_STORAGE
+            adb shell run-as org.nx2a.tomodachiport mkdir -p shared_prefs
+            adb shell run-as org.nx2a.tomodachiport sh -c "echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"setup_complete\" value=\"true\" /></map>' > shared_prefs/nx2a_ui_preferences.xml"
+            adb shell run-as org.nx2a.tomodachiport sh -c "echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><int name=\"battery_declined\" value=\"2\" /></map>' > shared_prefs/nx2a.xml"
             mkdir -p "$GITHUB_WORKSPACE/screens"
-            for mode in no yes; do
-              name=$([ "$mode" = yes ] && echo dark || echo light)
-              adb shell cmd uimode night "$mode"
-              adb shell monkey -p org.nx2a.tomodachiport -c android.intent.category.LAUNCHER 1 >/dev/null
-              sleep 8
-              adb exec-out screencap -p > "$GITHUB_WORKSPACE/screens/home-$name.png"
-              adb shell input keyevent KEYCODE_HOME
-              adb shell monkey -p org.nx2a.tomodachiport -c android.intent.category.LAUNCHER 1 >/dev/null
-              sleep 4
-              adb exec-out screencap -p > "$GITHUB_WORKSPACE/screens/resumed-$name.png"
-              adb shell am force-stop org.nx2a.tomodachiport
-            done
+            python3 - <<'PY'
+            import subprocess, time, xml.etree.ElementTree as ET
+
+            def dump_ui():
+                subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window.xml"],
+                               check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return ET.fromstring(subprocess.check_output(
+                    ["adb", "shell", "cat", "/sdcard/window.xml"], text=True))
+
+            def tap_text(label, timeout=20):
+                deadline = time.time() + timeout
+                while time.time() < deadline:
+                    try:
+                        root = dump_ui()
+                        for node in root.iter("node"):
+                            if node.attrib.get("text") == label and node.attrib.get("clickable") == "true":
+                                bounds = node.attrib["bounds"]
+                                left_top, right_bottom = bounds.strip("[]").split("][")
+                                x1, y1 = map(int, left_top.split(","))
+                                x2, y2 = map(int, right_bottom.split(","))
+                                subprocess.run(["adb", "shell", "input", "tap",
+                                                str((x1+x2)//2), str((y1+y2)//2)], check=True)
+                                time.sleep(2)
+                                return
+                    except Exception:
+                        pass
+                    time.sleep(1)
+                raise RuntimeError("Could not find clickable UI text: " + label)
+
+            def capture(name):
+                subprocess.run(["adb", "exec-out", "screencap", "-p"],
+                               check=True, stdout=open("screens/" + name + ".png", "wb"))
+
+            # Wait until the local service has handed control to the native Build screen.
+            tap_text("Choose game folder", timeout=120)
+            capture("build-light")
+            tap_text("Advanced")
+            capture("advanced-light")
+            tap_text("Open graphics tools")
+            capture("graphics-light")
+            tap_text("Advanced")
+            tap_text("Build")
+            tap_text("Settings")
+            capture("settings-light")
+            tap_text("Done")
+
+            subprocess.run(["adb", "shell", "cmd", "uimode", "night", "yes"], check=True)
+            time.sleep(2)
+            capture("build-dark")
+            tap_text("Advanced")
+            capture("advanced-dark")
+            tap_text("Build")
+            tap_text("Settings")
+            capture("settings-dark")
+            PY
       - uses: actions/upload-artifact@v5
         with: { name: ui-screenshots, path: screens/*.png }
