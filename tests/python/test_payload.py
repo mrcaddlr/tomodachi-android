@@ -49,6 +49,58 @@ class RemovePathsTests(unittest.TestCase):
         self.assertEqual(self.server.remove_paths(["/etc/passwd"])[0][1], "not allowed")
         self.assertEqual(self.server.remove_paths(["/tmp/../etc/passwd"])[0][1], "not allowed")
 
+class StageFolderTests(unittest.TestCase):
+    def setUp(self):
+        self.server = load_server()
+        self.root = Path(tempfile.mkdtemp(prefix="nx2a-stage-"))
+        self.source = self.root / "source"
+        self.source.mkdir()
+        self.original_games = self.server.GAMES
+        self.original_path = self.server.Path
+        self.server.GAMES = self.root / "games"
+
+        def mapped_path(raw):
+            if str(raw) == "/sdcard/test-game":
+                return self.source
+            return self.original_path(raw)
+
+        self.server.Path = mapped_path
+
+    def tearDown(self):
+        self.server.Path = self.original_path
+        self.server.GAMES = self.original_games
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_shared_storage_game_files_are_staged_as_refreshable_symlinks(self):
+        dump = self.source / "game.nsp"
+        dump.write_bytes(b"first version")
+        (self.source / "readme.txt").write_text("not a game file", encoding="utf-8")
+
+        staged = Path(self.server.stage_folder("/sdcard/test-game"))
+        link = staged / "game.nsp"
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(link.resolve(), dump.resolve())
+        self.assertFalse((staged / "readme.txt").exists())
+
+        stale = staged / "removed.xci"
+        stale.symlink_to(self.root / "missing.xci")
+        dump.write_bytes(b"updated version")
+        self.server.stage_folder("/sdcard/test-game")
+
+        self.assertFalse(stale.exists())
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(link.read_bytes(), b"updated version")
+
+    def test_game_folder_requires_supported_game_files(self):
+        empty = self.root / "empty"
+        empty.mkdir()
+        (empty / "notes.txt").write_text("not a game dump", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.server.check_game_folder(str(empty))
+        (empty / "game.nsp").write_bytes(b"test")
+        self.assertEqual(self.server.check_game_folder(str(empty)), str(empty))
+
+
 class DeviceGraphicsInfoTests(unittest.TestCase):
     def setUp(self):
         self.server = load_server()
