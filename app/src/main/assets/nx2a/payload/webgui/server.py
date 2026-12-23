@@ -375,7 +375,9 @@ def start_job(argv, kind='', options=None):
         if not JOB['done']: return False
         CANCEL.clear()
         opts = options or {}
-        JOB.update(p=None, lines=['Build request accepted. Preparing the port environment...'], done=False, code=None, failure='', kind=kind, stage='Preparing port environment', frac=None, seq=JOB['seq'] + 1, starting=True, started_at=time.time(), keep=bool(opts.get('keep_work')), fps60=bool(opts.get('fps60')), data_pack=str(opts.get('data_pack') or ''))
+        task_name = 'Game data update' if kind == 'update' else 'Build'
+        prep_stage = 'Preparing update environment' if kind == 'update' else 'Preparing port environment'
+        JOB.update(p=None, lines=[f'{task_name} request accepted. Preparing the environment...'], done=False, code=None, failure='', kind=kind, stage=prep_stage, frac=None, seq=JOB['seq'] + 1, starting=True, started_at=time.time(), keep=bool(opts.get('keep_work')), fps60=bool(opts.get('fps60')), data_pack=str(opts.get('data_pack') or ''))
 
     def job_log(message):
         line = str(message)
