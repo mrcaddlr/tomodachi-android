@@ -179,4 +179,8 @@ jobs:
           cp "$(ls app/build/outputs/apk/release/*.apk | head -1)" tomodachi-android.apk
           { echo "Built from $GITHUB_SHA."; echo; echo "Build run: $GITHUB_RUN_NUMBER"; echo; echo "Signing and build log:"; echo "---"; tail -c 1500 "${SIGN_LOG:-/dev/null}" 2>/dev/null; } > "$RUNNER_TEMP/notes.md"
           TAG="alpha-$GITHUB_RUN_NUMBER"
-          gh release create "$TAG" tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android alpha $GITHUB_RUN_NUMBER" --notes-file "$RUNNER_TEMP/notes.md"
+          if gh release create "$TAG" tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android alpha $GITHUB_RUN_NUMBER" --notes-file "$RUNNER_TEMP/notes.md"; then
+            echo "Published $TAG."
+          else
+            echo "::warning::The APK artifact was uploaded successfully, but GitHub denied release publication. Download the APK from this workflow run's tomodachi-android-apk artifact. Check repository Actions workflow-token permissions if a public release is required."
+          fi
