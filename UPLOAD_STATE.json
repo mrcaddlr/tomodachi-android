@@ -32,5 +32,11 @@
   "app/src/main/java/unknown/none/nx2android/library/ApkInfoReader.java": "c7a84bc0e02cc09205698c71f51a94fc3916bad5",
   "app/src/main/java/unknown/none/nx2android/library/ArtworkManager.java": "fb35ff044656dd738406e677c7e030d02f838d40",
   "app/src/main/java/unknown/none/nx2android/library/LibraryManager.java": "266142025c6c4be1d69b9c9f68efacd6c01fa442",
-  "app/src/main/java/unknown/none/nx2android/library/LibrarySearch.java": "2e0a4f5f0ac6f8ef3e2f9e345974dd3208659198"
+  "app/src/main/java/unknown/none/nx2android/library/LibrarySearch.java": "2e0a4f5f0ac6f8ef3e2f9e345974dd3208659198",
+  "app/src/main/java/unknown/none/nx2android/library/LibraryStore.java": "bc87f59f6d9b31f02eb8bf8ee6f956c990fd5378",
+  "app/src/main/java/unknown/none/nx2android/library/PortIngest.java": "661b21e9fcf5a7e39c751e89d59fc2556e08a191",
+  "app/src/main/java/unknown/none/nx2android/library/SecureSteamGridDBKey.java": "247a643603a31b8b36532a7e4260816eb4767e90",
+  "app/src/main/java/unknown/none/nx2android/library/SteamGridDbArtworkProvider.java": "e1f2c487249f9721f942341bd3757dc0a7e15088",
+  "app/src/main/java/unknown/none/nx2android/library/android/AndroidApkInfoReader.java": "8e0064f922b861e9327508c63dffe60a409f0a47",
+  "app/src/main/java/unknown/none/nx2android/library/android/GameActions.java": "820716a2eeeb8c62870455564b39aaf1c0315cb5"
 }
