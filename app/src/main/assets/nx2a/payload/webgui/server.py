@@ -403,7 +403,7 @@ def start_job(argv, kind='', options=None):
                 if devfail and JOB['code'] != 0 and ('to push' in txt or 'exit 139' in '\n'.join(JOB['lines'])):
                     JOB['lines'].append('HINT: adb is connected (the game was sent to the phone) but the game crashed there. Send the last lines above. If a line says "[RED] main build ... is not the tested ..." the port used a game version the profile has no fixes for: put the game\'s update NSP (the version named after "tested on") in the same folder as the base game and port again.')
                 elif devfail and JOB['code'] != 0:
-                    JOB['lines'].append('HINT: this game\'s shaders need a device connected over adb. Pair the phone with Android's Wireless debugging tools before retrying. The finished APK can still be installed from the Build screen, and Shizuku can transfer the data pack.')
+                    JOB['lines'].append('HINT: this game\'s shaders need a device connected over adb. Pair the phone through its Wireless debugging settings before retrying. The finished APK can still be installed from the Build screen, and Shizuku can transfer the data pack.')
             except Exception: pass
         if JOB['kind'] == 'port' and JOB['code'] == 0:
             # clean_work protects every discovered APK and completed data pack,
