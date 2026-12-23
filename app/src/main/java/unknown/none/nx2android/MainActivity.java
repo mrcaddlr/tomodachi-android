@@ -79,6 +79,13 @@ public class MainActivity extends Activity {
         setContentView(setupRoot);
         nativeUi = new NativeUi(this);
 
+        // Debug-only visual preview for emulator screenshots. It skips the ARM64
+        // porter service and system prompts while exercising the real native UI.
+        if (BuildConfig.DEBUG && getIntent().getBooleanExtra("ui_preview", false)) {
+            setContentView(nativeUi.create());
+            return;
+        }
+
         Shizuku.addRequestPermissionResultListener(shizukuPermissionListener);
         Shizuku.addBinderReceivedListener(shizukuBinderListener);
         SharedPreferences transferPrefs = getSharedPreferences("nx2a", MODE_PRIVATE);
