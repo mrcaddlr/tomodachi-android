@@ -73,6 +73,9 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn("Optional build settings", advanced)
         self.assertIn("Graphics and drivers", advanced)
         self.assertIn("Build environment", advanced)
+        self.assertIn("Update an existing game", advanced)
+        self.assertIn("Update game data", advanced)
+        self.assertIn("startDataPackUpdate()", self.ui)
 
     def test_screenshot_workflow_captures_light_and_dark_app_screens(self):
         self.assertIn("android-actions/setup-android", self.screenshots)
