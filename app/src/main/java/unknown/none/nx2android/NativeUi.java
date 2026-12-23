@@ -206,7 +206,8 @@ final class NativeUi {
         advancedButton.setStateListAnimator(null);
         advancedButton.setOnClickListener(v -> {
             if ("port".equals(page) || "activity".equals(page)) showPage("advanced");
-            else showPage("port");
+            else if ("advanced".equals(page)) showPage("port");
+            else showPage("advanced");
         });
         top.addView(advancedButton);
         shell.addView(top);
@@ -331,7 +332,7 @@ final class NativeUi {
             pageSubtitle.setText("Prepare and build your Tomodachi Life port.");
         }
         if (advancedButton != null) {
-            advancedButton.setText(("port".equals(id) || "activity".equals(id)) ? "Advanced" : "Build");
+            advancedButton.setText("advanced".equals(id) ? "Build" : "Advanced");
             advancedButton.setVisibility("setup".equals(id) && !setupComplete ? View.GONE : View.VISIBLE);
         }
     }
@@ -1516,8 +1517,11 @@ final class NativeUi {
     boolean handleBack() {
         // Keep first-run setup in front until the required environment is ready.
         if ("setup".equals(page) && !setupComplete) return true;
-        // Top-level sections return to the primary Port screen. Back from Port
-        // then follows Android's normal behavior and backgrounds the activity.
+        if ("drivers".equals(page) || "setup".equals(page)) {
+            showPage("advanced");
+            return true;
+        }
+        // Advanced and the active build return to the single Build screen.
         if (!"port".equals(page)) { showPage("port"); return true; }
         return false;
     }
