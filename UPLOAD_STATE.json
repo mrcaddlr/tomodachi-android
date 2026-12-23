@@ -74,5 +74,9 @@
   "tools/make_games_doc.py": "60de71a592f2e4ff0491f8176c89415410bebf37",
   "tools/make_manifest.py": "8dcc490b3124c902ca4b8cd519feb46fa1f55c93",
   "tools/make_ndk_lite.sh": "1279f12ee189aa81340ac9ae44f4a919791f6744",
-  "tools/make_prebuilt.sh": "bf7979f6405bbf9d1a18678a33ff27ea7543c12f"
+  "tools/make_prebuilt.sh": "bf7979f6405bbf9d1a18678a33ff27ea7543c12f",
+  "tools/signing_key.sh": "b3e14b16fd8465c20c41cfb4a0e3d692a12960c3",
+  "app/src/main/assets/nx2a/payload/webgui/tomodachi_policy.py": "e11d1e51004861b28ae6e7716ddb63f8b203e1a7",
+  "tests/python/test_tomodachi_policy.py": "4cc45012d4e5245035459fc480fc38be9cb5b781",
+  "docs/COMPATIBILITY.md": "386a958abb5fe8b869c806d2ecf086a90b92d9b3"
 }
