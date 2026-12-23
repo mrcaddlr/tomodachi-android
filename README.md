@@ -54,6 +54,7 @@ The visual direction is a Tomodachi Life-inspired island theme: a bright sky-blu
 - Builds the Android game APK and its separate data pack.
 - Includes Android installation and data-transfer helpers using wireless debugging / Shizuku.
 - Keeps generated port output available after the build completes.
+- Applies later game updates to a baseline-backed data pack using the update NSP, without needing the original base-game dump again.
 - Runs regression tests for payload policy, compatibility patches, archive extraction and core data-management code.
 
 The companion app is a porting frontend and compatibility layer. It is not a Nintendo Switch emulator.
@@ -104,6 +105,18 @@ Install the generated game APK, then place the contents of its data pack in:
 The companion app includes wireless-debugging / Shizuku-assisted transfer support. Android restricts ordinary apps from writing to another app's `Android/data` directory, so the available transfer route depends on Android version and granted permissions.
 
 For manual transfer instructions and troubleshooting, see [Copying game data](docs/COPY_DATA.md).
+
+### Update an existing game
+
+After a full port creates an update baseline, later updates do not need the original base-game dump:
+
+1. Open **Advanced → Update an existing game**.
+2. Choose the existing Tomodachi data-pack folder.
+3. Choose the matching game update NSP.
+4. Start **Update game data**. Tomodachi Android uses the configured `prod.keys` and updates the existing pack transactionally.
+5. Return to Build and use **Move game files into the game** to transfer the updated pack.
+
+A data pack created by an older version without a baseline needs one fresh full port first. The update process preserves the existing pack if an update is interrupted and restores the previous copy on the next attempt.
 
 ## Graphics and upscaling
 
