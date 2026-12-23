@@ -4,5 +4,13 @@
   ".gitignore": "0b3924081ad37bec93b0e0340173adde47df109a",
   "app/build.gradle": "80f3b492903ccaf0c0c55dbb30a440919ebb325b",
   "app/src/main/AndroidManifest.xml": "51034a9f17cb3395926dd906f6e3814b9094f81e",
-  "app/src/main/assets/nx2a/launcher.py": "99c09d0f85ec4b2ccb00c2e0e4d61d47bdfc84c0"
+  "app/src/main/assets/nx2a/launcher.py": "99c09d0f85ec4b2ccb00c2e0e4d61d47bdfc84c0",
+  "app/src/main/assets/nx2a/payload/adb_auto.py": "2958d1d89714ac06e33080db58e86d7e898367ec",
+  "app/src/main/assets/nx2a/payload/apply_baseline.py": "d1fb59020d90cfe191bdfa458488b9be5070034d",
+  "app/src/main/assets/nx2a/payload/apply_patches.py": "4ffbe9e78667235ef4d65055e8fc766ae87992c9",
+  "app/src/main/assets/nx2a/payload/baseline/BaselineCapture.cs": "2ae96f4f107246337ec96300e073951042837638",
+  "app/src/main/assets/nx2a/payload/baseline/BaselineStorage.cs": "476156a479c12e06862e7c04ae1c7026117c542b",
+  "app/src/main/assets/nx2a/payload/baseline/BktrBaselinePatch.cs": "62d6366902513768654c988efafb0a48e649a433",
+  "app/src/main/assets/nx2a/payload/baseline/baseline_pack.py": "61f3eb174aaad04af182c35a4f2b04d0e4f46d45",
+  "app/src/main/assets/nx2a/payload/baseline/datapack_baseline.py": "22d97ce5b6d7b48df9e996c8d64b1c855cc0ed1d"
 }
