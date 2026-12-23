@@ -2194,8 +2194,8 @@ final class NativeUi {
     private String shizukuStatus() {
         try {
             if (!rikka.shizuku.Shizuku.pingBinder()) return "Shizuku is not connected. Start its service to enable automatic data transfer.";
-            if (rikka.shizuku.Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) return "Shizuku is running, but nx2android has not been authorized yet.";
-            return "Shizuku is connected and nx2android is authorized.";
+            if (rikka.shizuku.Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) return "Shizuku is running, but Tomodachi Android has not been authorized yet.";
+            return "Shizuku is connected and Tomodachi Android is authorized.";
         } catch (Exception e) { return "Shizuku status unavailable: " + e.getMessage(); }
     }
 
