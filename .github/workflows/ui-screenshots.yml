@@ -32,8 +32,8 @@ jobs:
             adb shell pm grant org.nx2a.tomodachiport android.permission.READ_EXTERNAL_STORAGE
             adb shell pm grant org.nx2a.tomodachiport android.permission.WRITE_EXTERNAL_STORAGE
             adb shell run-as org.nx2a.tomodachiport mkdir -p shared_prefs
-            adb shell run-as org.nx2a.tomodachiport sh -c "echo PG1hcD48Ym9vbGVhbiBuYW1lPSJzZXR1cF9jb21wbGV0ZSIgdmFsdWU9InRydWUiIC8+PHN0cmluZyBuYW1lPSJ0aGVtZSI+bGlnaHQ8L3N0cmluZz48L21hcD4= | base64 -d > shared_prefs/nx2a_ui_preferences.xml"
-            adb shell run-as org.nx2a.tomodachiport sh -c "echo PG1hcD48aW50IG5hbWU9ImJhdHRlcnlfZGVjbGluZWQiIHZhbHVlPSIyIiAvPjwvbWFwPg== | base64 -d > shared_prefs/nx2a.xml"
+            adb shell "run-as org.nx2a.tomodachiport sh -c 'echo PG1hcD48Ym9vbGVhbiBuYW1lPSJzZXR1cF9jb21wbGV0ZSIgdmFsdWU9InRydWUiIC8+PHN0cmluZyBuYW1lPSJ0aGVtZSI+bGlnaHQ8L3N0cmluZz48L21hcD4= | base64 -d > shared_prefs/nx2a_ui_preferences.xml'"
+            adb shell "run-as org.nx2a.tomodachiport sh -c 'echo PG1hcD48aW50IG5hbWU9ImJhdHRlcnlfZGVjbGluZWQiIHZhbHVlPSIyIiAvPjwvbWFwPg== | base64 -d > shared_prefs/nx2a.xml'"
             adb shell cmd uimode night no
             mkdir -p "$GITHUB_WORKSPACE/screens"
             python3 - <<'PY'
@@ -99,7 +99,7 @@ jobs:
             subprocess.run(["adb", "shell", "am", "force-stop", PACKAGE], check=True)
             subprocess.run(["adb", "shell", "cmd", "uimode", "night", "yes"], check=True)
             subprocess.run(["adb", "shell", "run-as", PACKAGE, "sh", "-c",
-                            "echo PG1hcD48Ym9vbGVhbiBuYW1lPSJzZXR1cF9jb21wbGV0ZSIgdmFsdWU9InRydWUiIC8+PHN0cmluZyBuYW1lPSJ0aGVtZSI+ZGFyazwvc3RyaW5nPjwvbWFwPg== | base64 -d > shared_prefs/nx2a_ui_preferences.xml"], check=True)
+                            "run-as org.nx2a.tomodachiport sh -c 'echo PG1hcD48Ym9vbGVhbiBuYW1lPSJzZXR1cF9jb21wbGV0ZSIgdmFsdWU9InRydWUiIC8+PHN0cmluZyBuYW1lPSJ0aGVtZSI+ZGFyazwvc3RyaW5nPjwvbWFwPg== | base64 -d > shared_prefs/nx2a_ui_preferences.xml'"], check=True)
             launch()
             capture("build-dark")
             tap_text("Advanced")
