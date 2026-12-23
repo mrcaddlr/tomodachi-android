@@ -22,7 +22,9 @@ jobs:
         with:
           cmdline-tools-version: '15859902'
           accept-android-sdk-licenses: 'true'
-          packages: 'platforms;android-36;build-tools;36.0.0'
+          packages: |
+            platforms;android-36
+            build-tools;36.0.0
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.3.1' }
       - name: Build debug APK
