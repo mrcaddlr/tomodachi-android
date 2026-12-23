@@ -87,7 +87,7 @@ class StageFolderTests(unittest.TestCase):
         dump.write_bytes(b"updated version")
         self.server.stage_folder("/sdcard/test-game")
 
-        self.assertFalse(stale.exists())
+        self.assertFalse(stale.is_symlink())
         self.assertTrue(link.is_symlink())
         self.assertEqual(link.read_bytes(), b"updated version")
 
