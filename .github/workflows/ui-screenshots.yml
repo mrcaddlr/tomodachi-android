@@ -10,6 +10,11 @@ on:
       - '.github/workflows/ui-screenshots.yml'
       - 'docs/TOMODACHI_UI_GUIDELINES.md'
   workflow_dispatch:
+
+concurrency:
+  group: ui-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   screenshots:
     runs-on: ubuntu-latest
