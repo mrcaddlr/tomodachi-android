@@ -1390,6 +1390,8 @@ class H(BaseHTTPRequestHandler):
             started = start_job(command, 'update', {'data_pack': pack_path, 'jobs': jobs})
             return self.j({'started': started, 'error': '' if started else 'Another task started first. Wait for it to finish, then try again.'})
         if u.path == '/api/graphics/settings':
+            if job_active():
+                return self.j({'ok': False, 'error': 'Wait for the current port or update task to finish before changing data-pack graphics settings.'}, 409)
             try:
                 return self.j(configure_graphics_settings(o.get('data'), o.get('sr'), o.get('sharpness')))
             except (ValueError, OSError, RuntimeError) as error:
