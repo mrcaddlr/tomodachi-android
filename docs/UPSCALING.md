@@ -15,14 +15,14 @@ Therefore, exposing only the existing `sr` switch would improve image reconstruc
 
 ## What exists in the pinned renderer
 
-In addition to SGSR presentation, `nxnative/dm/gfx/nvn/hle_nvn.c` implements `DM_DYN_SCALE` and `nxnative/dm/host/loader.c` reads `DM_RENDER_SCALE`. The former steers supported engines' own dynamic-resolution controllers; the latter writes a scale value into a shared state page consumed by games with render-scale stubs. The pinned source's comments identify Zelda BOTW/TOTK for the stubs and Pokémon Scarlet/Violet for timestamp-driven engine steering. These are not generic render-target scaling and do not establish compatibility with Tomodachi Life.
+The pinned upstream tree contains SGSR presentation before the app patcher replaces `sr.frag` with AMD FSR 1 EASU. Separately, `nxnative/dm/gfx/nvn/hle_nvn.c` implements `DM_DYN_SCALE` and `nxnative/dm/host/loader.c` reads `DM_RENDER_SCALE`. The former steers supported engines' own dynamic-resolution controllers; the latter writes a scale value into a shared state page consumed by games with render-scale stubs. The pinned source's comments identify Zelda BOTW/TOTK for the stubs and Pokémon Scarlet/Violet for timestamp-driven engine steering. These are not generic render-target scaling and do not establish compatibility with Tomodachi Life.
 
 Source revision: `shirai91/nx2android @ 5efb9bcc460ff69931513d697f863950e47575d6`.
 
 Relevant files:
 
-- `nxnative/dm/android/gfx_vk_present.c` — shared Vulkan presentation path and SGSR pipeline.
-- `nxnative/dm/android/shaders/sr.vert` and `sr.frag` — SGSR 1.0 shader stages.
+- `nxnative/dm/android/gfx_vk_present.c` — shared Vulkan presentation path, EASU constants and push constants.
+- `nxnative/dm/android/shaders/sr.vert` — shared presentation quad; `sr.frag` is replaced at patch time with AMD FSR 1 EASU.
 - `nxnative/dm/android/front_android.c` — in-game overlay setting and per-game `settings.txt` persistence.
 - `nxnative/dm/android/gfx_vk_tex.c` — NVN texture descriptors become Vulkan images.
 - `nxnative/dm/android/gfx_vk_exec_*.inc` — render-pass, draw, viewport and scissor replay.
@@ -42,7 +42,7 @@ This is a spatial upscaler, not a temporal reconstruction pipeline. It does not 
 
 ## Why this does not yet increase FPS
 
-The SGSR pass operates after the game has rendered its output. The game's NVN texture descriptors still determine the dimensions of its render targets. In `gfx_vk_tex.c`, the renderer creates Vulkan images using the guest texture descriptor's width and height. The presentation shader then samples that completed image into the Android window.
+The FSR 1 EASU pass operates after the game has rendered its output. The game's NVN texture descriptors still determine the dimensions of its render targets. In `gfx_vk_tex.c`, the renderer creates Vulkan images using the guest texture descriptor's width and height. The presentation shader then samples that completed image into the Android window.
 
 Consequences:
 
@@ -63,16 +63,11 @@ The guest texture descriptor dimensions, framebuffer attachments and replayed vi
 
 ## Recommended implementation sequence
 
-### 1. Replace the legacy presentation filter with AMD FSR 1
+### 1. Finish AMD FSR 1 with the optional RCAS pass
 
-Use AMD's official FSR 1 EASU and RCAS algorithms rather than relabeling the existing SGSR shader. The reference implementation is available under AMD's MIT license. The intended Vulkan path is:
+The patched renderer now uses AMD's official EASU algorithm in the shared Vulkan presentation fragment pass. The next step is to add RCAS as a second pass, feed it the EASU result, and connect the saved sharpness preference. Keep the native Vulkan blit fallback if either shader pipeline or its resources cannot be created.
 
-- EASU reads the completed game image and reconstructs the output-size image.
-- RCAS optionally sharpens the EASU result using the saved sharpness preference.
-- The final image is copied or presented into the Android swapchain while preserving the source crop, orientation, letterboxing and overlay.
-- If shader creation, format support or resource allocation fails, fall back to the ordinary Vulkan blit.
-
-FSR 1 uses the current frame only. It does not require motion vectors or frame history. AMD describes it as an EASU upscaling pass followed by an optional RCAS sharpening pass. The app must not claim internal-resolution reduction or FPS gains from this presentation stage.
+FSR 1 uses the current frame only. It does not require motion vectors or frame history. EASU is the upscaling pass; RCAS is optional contrast-adaptive sharpening. Neither pass lowers the game's internal render resolution or guarantees FPS gains.
 
 ### 2. Keep internal-resolution scaling separate
 
@@ -105,7 +100,7 @@ After collecting the log, use **Disable capture** in the Advanced → Graphics p
 
 ## Current status
 
-**SGSR configuration is integrated; internal-resolution scaling remains unimplemented for Tomodachi Life.** The Advanced → Graphics page now saves SGSR and sharpness defaults in the data pack's `settings.txt`, applies those defaults automatically to new ports, and can update an existing selected pack. The in-game pause menu remains available for later changes.
+**FSR 1 EASU is integrated; RCAS and internal-resolution scaling remain outstanding.** The Advanced → Graphics page enables EASU by default for new ports and can update an existing selected data pack. It also saves the intended RCAS sharpness preference, but that preference is not active until the RCAS pass is added. The in-game pause menu remains available for later changes.
 
 The pinned Tomodachi Android profile currently sets only `DM_STEADY_REALTIME=1`; it does not declare `DM_RENDER_SCALE` or `DM_DYN_SCALE`. The renderer's existing fixed-scale mechanism depends on title-specific render-scale stubs, while its adaptive mechanism depends on an engine-side controller that reads NVN GPU timestamps. Neither mechanism is established for this title. Exposing a scale slider now would imply a control that may do nothing or interfere with frame pacing.
 
