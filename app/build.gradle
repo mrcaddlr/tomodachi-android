@@ -2,12 +2,13 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'unknown.none.nx2android'
-    compileSdk 37
-    compileSdkMinor 0
+    // API 36 is the latest stable SDK platform available in the stable channel.
+    // Keep the compile target aligned with the package installed by CI.
+    compileSdk 36
     defaultConfig {
         applicationId 'org.nx2a.tomodachiport'
         minSdk 27
-        targetSdk 28            // must stay below 29: Android 10+ blocks running programs from app storage for newer targets (proot needs it)
+        targetSdk 28            // must stay below 29: Android 10+ blocks running programs from app storage for proot
         versionCode 1
         versionName '0.1.0-alpha.1'
         ndk { abiFilters 'arm64-v8a' }
