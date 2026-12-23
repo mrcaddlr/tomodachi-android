@@ -42,10 +42,32 @@ def remove(path: Path):
 
 
 def _has_pack_manifest(path: Path) -> bool:
-    """Return true only for a directory with a parseable nx2android manifest."""
+    """Recognize a complete update-ready pack, not merely a surviving manifest file.
+
+    Recovery may delete an old backup only when the primary pack has its manifest,
+    RomFS, rewritten main executable, and raw-section baseline. Reject symlinks for
+    the manifest and required files so a dangling or redirected path is not treated
+    as a valid transaction result.
+    """
     try:
-        manifest = json.loads((path / "nx2a-data.json").read_text(encoding="utf-8"))
-        return isinstance(manifest, dict) and bool(manifest.get("title_id"))
+        path = Path(path)
+        manifest_path = path / "nx2a-data.json"
+        main_module = path / "mods" / "main"
+        baseline_map = path / "baseline" / "extents.json"
+        return (
+            path.is_dir()
+            and not path.is_symlink()
+            and manifest_path.is_file()
+            and not manifest_path.is_symlink()
+            and (path / "RomFS").is_dir()
+            and not (path / "RomFS").is_symlink()
+            and main_module.is_file()
+            and not main_module.is_symlink()
+            and baseline_map.is_file()
+            and not baseline_map.is_symlink()
+            and isinstance(json.loads(manifest_path.read_text(encoding="utf-8")), dict)
+            and bool(json.loads(manifest_path.read_text(encoding="utf-8")).get("title_id"))
+        )
     except (OSError, ValueError, TypeError):
         return False
 
