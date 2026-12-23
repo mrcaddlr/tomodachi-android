@@ -1116,9 +1116,9 @@ def configure_graphics_settings(raw_path, sr, sharpness, allowed_roots=None):
         raise ValueError(f'settings.txt could not be read: {error}')
 
     rows = [line for line in previous.splitlines()
-            if not re.match(r'^\\s*(?:sr|sharpness)\\s*=', line)]
+            if not re.match(r'^\s*(?:sr|sharpness)\s*=', line)]
     rows.extend((f'sr={1 if sr else 0}', f'sharpness={sharpness}'))
-    updated = '\\n'.join(rows).rstrip('\\n') + '\\n'
+    updated = '\n'.join(rows).rstrip('\n') + '\n'
     if updated == previous:
         return {'ok': True, 'changed': False, 'message': 'Graphics preferences are already saved.',
                 'path': str(settings_file)}
@@ -1130,7 +1130,7 @@ def configure_graphics_settings(raw_path, sr, sharpness, allowed_roots=None):
         temp_file.unlink()
     mode = (settings_file.stat().st_mode & 0o777) if settings_file.exists() else 0o600
     try:
-        with temp_file.open('x', encoding='utf-8', newline='\\n') as stream:
+        with temp_file.open('x', encoding='utf-8', newline='\n') as stream:
             stream.write(updated)
         os.chmod(temp_file, mode)
         os.replace(temp_file, settings_file)
