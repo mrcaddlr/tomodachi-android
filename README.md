@@ -113,9 +113,11 @@ The update pipeline must validate the update, preserve the last known-good data 
 
 ## Graphics and upscaling
 
-Universal renderer-level upscaling is an active investigation. The accepted direction is a renderer-level feature that can work across supported games and be controlled from the Library without re-porting a game.
+The pinned renderer already includes **SGSR 1.0**, a shared Vulkan presentation upscaler. It improves reconstruction when the game's completed frame is enlarged to the display, but it does not lower the game's internal render resolution and therefore does not deliver the GPU workload reduction being investigated.
 
-An FSR-style upscaler and measurable FPS gains are **not implemented or claimed** by the current alpha. Reducing internal resolution can reduce GPU workload, but the actual result depends on the renderer, bottleneck, device and implementation. A per-game resolution toggle is not a substitute for renderer-level upscaling. Any future mode needs image-quality and frame-time testing against native-resolution rendering.
+The next graphics milestone is a universal renderer-level render-scale path, controlled from the Android Library and applied without rebuilding or re-porting a game. It must preserve depth, UI, post-processing and other fixed-resolution resources. No FPS improvement is claimed until it is benchmarked on the Galaxy Z Fold6.
+
+See [the upscaling architecture investigation](docs/UPSCALING.md) for the existing implementation, limitations and proposed engineering sequence.
 
 ## Build and continuous integration
 
@@ -157,7 +159,7 @@ GitHub Actions is the reference build path because it prepares the native proot 
 - [ ] Save, restart and load
 - [ ] Frame-time consistency, shader stutter and dropped frames
 - [ ] Sustained thermal and battery behaviour
-- [ ] Any future upscaling mode compared with a native-resolution baseline
+- [ ] Any future render-scale mode compared with native-resolution and SGSR-only baselines
 
 ## Repository layout
 
@@ -171,6 +173,7 @@ GitHub Actions is the reference build path because it prepares the native proot 
 | `tools/` | Reproducible build-tool and Android packaging helpers |
 | `docs/COMPATIBILITY.md` | Device compatibility and test requirements |
 | `docs/COPY_DATA.md` | Manual data-pack transfer instructions |
+| `docs/UPSCALING.md` | Renderer upscaling investigation |
 | `.github/workflows/build.yml` | Validation, APK build and alpha publishing |
 
 ## Credits and licensing
