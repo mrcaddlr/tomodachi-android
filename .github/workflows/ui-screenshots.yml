@@ -54,11 +54,11 @@ jobs:
 
             def dump_ui():
                 subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window.xml"],
-                               check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                               check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
                 return ET.fromstring(subprocess.check_output(
-                    ["adb", "shell", "cat", "/sdcard/window.xml"], text=True))
+                    ["adb", "shell", "cat", "/sdcard/window.xml"], text=True, timeout=15))
 
-            display = subprocess.check_output(["adb", "shell", "wm", "size"], text=True)
+            display = subprocess.check_output(["adb", "shell", "wm", "size"], text=True, timeout=15)
             match = re.search(r"(\d+)x(\d+)", display)
             if not match:
                 raise RuntimeError("Could not determine emulator display size")
@@ -97,9 +97,10 @@ jobs:
                 raise RuntimeError("Could not find clickable UI text: " + label)
 
             def capture(name):
+                print(f"Capturing: {name}", flush=True)
                 with open("screens/" + name + ".png", "wb") as image:
                     subprocess.run(["adb", "exec-out", "screencap", "-p"],
-                                   check=True, stdout=image)
+                                   check=True, stdout=image, timeout=20)
 
             def wait_text(label, timeout=60):
                 deadline = time.time() + timeout
