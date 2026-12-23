@@ -424,7 +424,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        // Inside a sub-page, Back returns to Home; only Home sends the app to the background.
+        // Inside a sub-page, Back follows the Build → Advanced hierarchy. Back from Build backgrounds the app.
         if (nativeUi != null && nativeUi.handleBack()) return;
         moveTaskToBack(true);
     }
