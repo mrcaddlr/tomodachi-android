@@ -507,12 +507,50 @@ public class ProotService extends Service {
         }
     }
 
-    private void startServer() throws Exception {
+    /**
+     * Keep the local API session stable across Android service/process restarts.
+     * A surviving proot server can still own the loopback port after its Android
+     * Service is recreated. Reusing this app-private token lets the restarted UI
+     * authenticate to that same server instead of receiving a plain-text 403.
+     */
+    private String loadOrCreateServerToken() throws IOException {
+        File tokenFile = new File(getFilesDir(), "nx2a-server.token");
+        if (tokenFile.isFile()) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    new java.io.FileInputStream(tokenFile), StandardCharsets.UTF_8))) {
+                String saved = reader.readLine();
+                if (saved != null && saved.matches("[0-9a-f]{48}")) return saved;
+            } catch (IOException ignored) { }
+        }
+
         byte[] rnd = new byte[24];
         new SecureRandom().nextBytes(rnd);
-        StringBuilder sb = new StringBuilder();
-        for (byte x : rnd) sb.append(String.format("%02x", x));
-        token = sb.toString();
+        final char[] hex = "0123456789abcdef".toCharArray();
+        StringBuilder sb = new StringBuilder(48);
+        for (byte value : rnd) {
+            int n = value & 0xff;
+            sb.append(hex[n >>> 4]).append(hex[n & 0x0f]);
+        }
+        String generated = sb.toString();
+        File temporary = new File(getFilesDir(), "nx2a-server.token.tmp");
+        try (FileOutputStream out = new FileOutputStream(temporary, false)) {
+            out.write(generated.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            out.getFD().sync();
+        }
+        if (tokenFile.exists() && !tokenFile.delete()) {
+            temporary.delete();
+            throw new IOException("Could not replace the local service session file.");
+        }
+        if (!temporary.renameTo(tokenFile)) {
+            temporary.delete();
+            throw new IOException("Could not save the local service session file.");
+        }
+        return generated;
+    }
+
+    private void startServer() throws Exception {
+        token = loadOrCreateServerToken();
         Map<String, String> env = new LinkedHashMap<>();
         env.put("NX2A_TOKEN", token);
         env.put("NX2A_PORT", String.valueOf(PORT));
