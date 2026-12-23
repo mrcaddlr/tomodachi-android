@@ -204,7 +204,10 @@ final class NativeUi {
         advancedButton.setPadding(dp(10), dp(7), dp(4), dp(7));
         advancedButton.setBackgroundColor(Color.TRANSPARENT);
         advancedButton.setStateListAnimator(null);
-        advancedButton.setOnClickListener(v -> showPage("advanced"));
+        advancedButton.setOnClickListener(v -> {
+            if ("port".equals(page) || "activity".equals(page)) showPage("advanced");
+            else showPage("port");
+        });
         top.addView(advancedButton);
         shell.addView(top);
 
@@ -1214,6 +1217,11 @@ final class NativeUi {
     }
 
     private void startPort() {
+        if (!setupComplete) {
+            toast("Finish the one-time setup before building.");
+            showPage("setup");
+            return;
+        }
         applyGameDriverProfile();
         if (folder == null || folder.getText().toString().trim().isEmpty()) {
             toast("Choose your game folder first");
