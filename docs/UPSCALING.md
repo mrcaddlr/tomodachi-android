@@ -2,14 +2,14 @@
 
 ## Summary
 
-The pinned nx2android renderer already contains a generic Vulkan presentation upscaler. It is not a Tomodachi-specific patch. The current implementation uses **Snapdragon Game Super Resolution (SGSR) 1.0**, an edge-direction spatial filter, in the shared Vulkan present pass.
+The pinned nx2android renderer currently contains **Snapdragon Game Super Resolution (SGSR) 1.0**, but the app has disabled that legacy switch. The selected replacement is **AMD FidelityFX Super Resolution 1 (FSR 1)**. Its renderer integration is not complete yet, so new data packs keep the upscaler off and use the native presentation path until EASU and RCAS are integrated.
 
 The pinned renderer also contains two selective dynamic-resolution mechanisms, but neither is a proven universal solution for Tomodachi Life:
 
 - `DM_RENDER_SCALE` changes the size of 3D views for games with explicit render-scale stubs. The pinned source documents stubs for Tears of the Kingdom and Breath of the Wild.
 - `DM_DYN_SCALE` can steer a game's own dynamic-resolution controller by changing the GPU clock values it reads. This only helps games whose engine measures GPU time through NVN counter timestamps and uses those measurements to adjust resolution. The pinned source specifically documents Pokémon Scarlet and Violet as examples.
 
-Those mechanisms are title/engine-dependent. The app does not currently expose either setting, and Tomodachi Life has not yet been verified to contain a compatible dynamic-resolution controller or render-scale stub. The shared SGSR pass still receives the game's already-rendered output and enlarges it during presentation. It cannot recover GPU time already spent rendering that output.
+Those mechanisms are title/engine-dependent. The app does not currently expose either setting, and Tomodachi Life has not yet been verified to contain a compatible dynamic-resolution controller or render-scale stub. The legacy SGSR pass received the game's already-rendered output and enlarged it during presentation. It could not recover GPU time already spent rendering that output. FSR 1 is also spatial and does not change internal render resolution by itself.
 
 Therefore, exposing only the existing `sr` switch would improve image reconstruction when enlarging the frame, but would not create the expected FPS gains. Enabling `DM_DYN_SCALE` without first confirming the game's timestamp-driven controller could also have no effect or disturb frame pacing.
 
@@ -62,54 +62,24 @@ The guest texture descriptor dimensions, framebuffer attachments and replayed vi
 
 ## Recommended implementation sequence
 
-### 1. Keep the current SGSR path intact
+### 1. Replace the legacy presentation filter with AMD FSR 1
 
-Do not replace or rename the existing upscaler while investigating internal render scaling. Preserve the ordinary blit fallback for devices where the SGSR pipeline cannot be created. Keep sharpness independent from render scale.
+Use AMD's official FSR 1 EASU and RCAS algorithms rather than relabeling the existing SGSR shader. The reference implementation is available under AMD's MIT license. The intended Vulkan path is:
 
-### 2. Add renderer instrumentation before changing dimensions
+- EASU reads the completed game image and reconstructs the output-size image.
+- RCAS optionally sharpens the EASU result using the saved sharpness preference.
+- The final image is copied or presented into the Android swapchain while preserving the source crop, orientation, letterboxing and overlay.
+- If shader creation, format support or resource allocation fails, fall back to the ordinary Vulkan blit.
 
-For representative frames, record:
-- guest texture dimensions, formats, usage and attachment roles;
-- framebuffer colour/depth attachment combinations;
-- viewport and scissor dimensions;
-- render-pass sequence and draw/dispatch counts;
-- the image used as the final presentation source;
-- per-pass GPU timings where timestamp queries are supported.
+FSR 1 uses the current frame only. It does not require motion vectors or frame history. AMD describes it as an EASU upscaling pass followed by an optional RCAS sharpening pass. The app must not claim internal-resolution reduction or FPS gains from this presentation stage.
 
-Use the data to identify the primary scene targets and distinguish them from shadow maps, depth-only passes, UI and fixed-size post-processing resources.
+### 2. Keep internal-resolution scaling separate
 
-### 3. Prototype a conservative render scale
+Do not treat FSR 1 as a render-scale control. A performance-oriented mode still needs to resize compatible scene targets before the game's rendering work is submitted. Preserve depth/colour attachment alignment, viewport/scissor coordinates, native-resolution UI and fixed-size post-processing resources.
 
-Start with a small number of explicit scale factors and an opt-in debug path. Only scale targets whose role and coordinate handling are understood. Keep depth and colour dimensions aligned where they form one scene framebuffer. Transform viewport and scissor state consistently. Preserve native-resolution UI and fixed-size resources where possible.
+### 3. Retain conservative fallbacks
 
-If a game uses assumptions that cannot be preserved, disable the mode for that game rather than silently producing broken output.
-
-### 4. Reconstruct to the display
-
-Use the existing shared presentation path as the final reconstruction point. Keep the display output size, aspect handling, rotation, touch-picture rectangle and overlay layout independent of the internal scene resolution.
-
-The initial implementation should remain spatial and avoid claiming temporal FSR 2/3 behaviour unless the renderer can supply the required motion/depth data and history lifecycle.
-
-### 5. Make the setting global at the app layer
-
-The requested UX is a renderer-wide preference accessible from the Android app's Advanced → Graphics settings, not a Tomodachi profile option. The companion app should persist a global graphics preference and pass it to the shared runtime when launching any supported port.
-
-Changing the preference must not require rebuilding or re-porting a game. Per-game overrides can be considered later, but should not silently override the global default.
-
-### 6. Prove the benefit
-
-Compare native rendering, current SGSR-only presentation, and reduced-render-resolution plus reconstruction on the same device, scene, driver and game build.
-
-Record:
-- average FPS and frame-time p50 / p90 / p99;
-- GPU frame time, not only displayed FPS;
-- CPU frame time to identify CPU-bound scenes;
-- GPU temperature and sustained clocks;
-- memory use and render-target allocation;
-- image quality for geometry edges, text, Mii faces, hair, transparency, depth effects and motion.
-
-A performance claim is valid only when GPU-bound scenes show a repeatable frame-time improvement without unacceptable rendering regressions. CPU-bound scenes may show little or no gain.
-
+Keep native-resolution presentation available on every device. Do not enable an experimental render-scale path for a game unless its target roles and coordinate handling are understood. Do not advertise performance gains until the implementation has been verified on representative Vulkan devices.
 ## Acceptance criteria
 
 - One global Graphics setting applies to all supported ports using the shared renderer.
