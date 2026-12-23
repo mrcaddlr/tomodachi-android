@@ -108,7 +108,7 @@ class UpdatePackRequestTests(unittest.TestCase):
 
     def test_legacy_pack_requires_one_full_rebuild_for_a_baseline(self):
         shutil.rmtree(self.pack / "baseline")
-        with self.assertRaisesRegex(ValueError, "Re-port the base game once"):
+        with self.assertRaisesRegex(ValueError, "no compatible update baseline"):
             self.server.build_update_pack_args(
                 {"data_pack": str(self.pack), "update": str(self.update)},
                 allowed_roots=[self.root],
