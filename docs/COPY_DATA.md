@@ -11,7 +11,7 @@ The APK installs from the app. The data folder has to go to
 
 by hand, because Android 11 and newer stop normal apps (including this one) from writing into another app's `Android/data` folder.
 `<package>` is the game's package name. It is shown after the port finishes, and it is also written in `nx2a-data.json` inside the data folder (the `"package"` field).
-Example: `unknownnone.nx2android.darksouls`.
+Example: `org.nx2a.tomodachilifelivingthedream`.
 
 ## Before you copy (everyone)
 
