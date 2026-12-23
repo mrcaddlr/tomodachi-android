@@ -62,5 +62,11 @@
   "tests/java/library/LibrarySearchTest.java": "1231c981959f499c17e0f43fad577e5cd2ec472f",
   "tests/java/library/LibraryStoreTest.java": "7a597eaadecb0adf6c160e62acd75f44c875461f",
   "tests/java/library/PortIngestTest.java": "0edbe0daa5608a9f63e98cc5c2f7e0f67b8bddbd",
-  "tests/java/make_fixtures.py": "6d62521fe3ee74fa245065eabaabc64e2f58b2aa"
+  "tests/java/make_fixtures.py": "6d62521fe3ee74fa245065eabaabc64e2f58b2aa",
+  "tests/java/nx2android/TarTest.java": "a75988425cdf46f5aa359892dcff9d3224f2b688",
+  "tests/java/stubs/android/system/Os.java": "032c014fd92df56f0ccc086deed09fec7abef4e7",
+  "tests/java/stubs/unknown/none/nx2android/ProotService.java": "1facab61e3ba680e422c0ca115519d581c3e53ab",
+  "tests/python/test_link_tree_patch.py": "55d64c7975f2594bb5e950065cf136b78875a068",
+  "tests/python/test_payload.py": "d078499706f39fa7dab098e20bdb6a8d8344a177",
+  "tools/fetch_proot.py": "4df0f04c06da0d80ea7ca176a4c6bf1b8a3b5afa"
 }
