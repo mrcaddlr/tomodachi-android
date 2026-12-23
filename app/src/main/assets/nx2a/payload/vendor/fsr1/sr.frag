@@ -41,6 +41,7 @@ AF4 FsrEasuBF(AF2 p) {
 void main() {
     AF3 color;
     AU2 outputPixel = AU2(gl_FragCoord.xy) - AU2(s.vp.xy);
+    if (s.flip > 0.5) outputPixel.y = AU1(s.vp.w - 1.0) - outputPixel.y;
     FsrEasuF(color, outputPixel, s.con0, s.con1, s.con2, s.con3);
     outColor = AF4(color, 1.0);
 }
