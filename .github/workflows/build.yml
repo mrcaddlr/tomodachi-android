@@ -171,12 +171,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.chg.outputs.build == 'true'
         with: { name: tomodachi-android-apk, path: 'app/build/outputs/apk/release/*.apk' }
-      - name: Publish the APK as the latest release
+      - name: Publish a versioned alpha release
         if: steps.chg.outputs.build == 'true' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp "$(ls app/build/outputs/apk/release/*.apk | head -1)" tomodachi-android.apk
-          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
-          { echo "Built from $GITHUB_SHA."; echo; echo '```'; tail -c 1500 "${SIGN_LOG:-/dev/null}" 2>/dev/null; echo '```'; } > "$RUNNER_TEMP/notes.md"
-          gh release create latest tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android (latest build)" --notes-file "$RUNNER_TEMP/notes.md"
+          { echo "Built from $GITHUB_SHA."; echo; echo "Build run: $GITHUB_RUN_NUMBER"; echo; echo "Signing and build log:"; echo "---"; tail -c 1500 "${SIGN_LOG:-/dev/null}" 2>/dev/null; } > "$RUNNER_TEMP/notes.md"
+          TAG="alpha-$GITHUB_RUN_NUMBER"
+          gh release create "$TAG" tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android alpha $GITHUB_RUN_NUMBER" --notes-file "$RUNNER_TEMP/notes.md"
