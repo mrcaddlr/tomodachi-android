@@ -1760,6 +1760,13 @@ final class NativeUi {
         }
         if (buildStage == null) return;
         String kind = r.optString("kind", "");
+        if ("update".equals(kind) && !running && r.optInt("code", 1) == 0) {
+            String updatedPack = r.optString("data_pack", "");
+            if (!updatedPack.isEmpty()) {
+                dataPath = updatedPack;
+                dataPackage = "org.nx2a.tomodachilifelivingthedream";
+            }
+        }
         // The active-task card is transient: completed/failed history stays in Build output.
         if (currentTaskCard != null) currentTaskCard.setVisibility(running ? View.VISIBLE : View.GONE);
         if (!running) {
