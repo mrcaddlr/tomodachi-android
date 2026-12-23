@@ -265,7 +265,9 @@ def main(argv=None):
         remove(stage)
         remove(backup)
         copy_tree_linked(pack, stage)
-        remove(stage / "RomFS")
+        # Merge the updated game files over the existing RomFS instead of
+        # replacing the whole directory. This keeps user-added files that do
+        # not collide with files changed by the official update.
         copy_tree_linked(extracted / "RomFS", stage / "RomFS")
         remove(stage / "mods")
         copy_tree_linked(patched, stage / "mods")
