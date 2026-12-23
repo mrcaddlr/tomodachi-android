@@ -159,7 +159,7 @@ jobs:
         with:
           cmdline-tools-version: '15859902'
           accept-android-sdk-licenses: 'true'
-          packages: 'platforms;android-36'
+          packages: 'platforms;android-36;build-tools;36.0.0'
       - name: Verify Android SDK Platform 36 is installed
         if: steps.chg.outputs.build == 'true'
         run: |
@@ -169,7 +169,18 @@ jobs:
           }
       - name: Build the signed release APK
         if: steps.chg.outputs.build == 'true'
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon -PVERSION_CODE="$GITHUB_RUN_NUMBER" -PVERSION_NAME="0.1.0-alpha.$GITHUB_RUN_NUMBER" assembleRelease
+      - name: Verify release APK package, alignment, and signature
+        if: steps.chg.outputs.build == 'true'
+        run: |
+          set -eu
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -type f | head -n 1)"
+          test -n "$APK" && test -s "$APK"
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$TOOLS/zipalign" -c -v 4 "$APK"
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$TOOLS/aapt" dump badging "$APK" | grep -F "package: name='org.nx2a.tomodachiport'"
+          echo "Release APK verification passed: $APK"
       - uses: actions/upload-artifact@v5
         if: steps.chg.outputs.build == 'true'
         with: { name: tomodachi-android-apk, path: 'app/build/outputs/apk/release/*.apk' }
@@ -183,6 +194,12 @@ jobs:
           TAG="alpha-$GITHUB_RUN_NUMBER"
           if gh release create "$TAG" tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android alpha $GITHUB_RUN_NUMBER" --notes-file "$RUNNER_TEMP/notes.md"; then
             echo "Published $TAG."
+            if gh release view latest >/dev/null 2>&1; then
+              gh release upload latest tomodachi-android.apk --clobber
+              gh release edit latest --title "Tomodachi Android (latest build)" --notes-file "$RUNNER_TEMP/notes.md"
+            else
+              gh release create latest tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android (latest build)" --notes-file "$RUNNER_TEMP/notes.md"
+            fi
           else
             echo "::warning::The APK artifact was uploaded successfully, but GitHub denied release publication. Download the APK from this workflow run's tomodachi-android-apk artifact. Check repository Actions workflow-token permissions if a public release is required."
           fi
