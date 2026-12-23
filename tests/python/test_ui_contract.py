@@ -1,0 +1,72 @@
+"""Regression tests for the single-screen Tomodachi island interface."""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+UI = ROOT / "app/src/main/java/unknown/none/nx2android/NativeUi.java"
+GRADLE = ROOT / "app/build.gradle"
+README = ROOT / "README.md"
+
+
+class TomodachiUiContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ui = UI.read_text(encoding="utf-8")
+        cls.gradle = GRADLE.read_text(encoding="utf-8")
+        cls.readme = README.read_text(encoding="utf-8")
+
+    def test_primary_build_screen_contains_the_island_hero_and_simple_flow(self):
+        self.assertIn("IslandIllustration", self.ui)
+        self.assertIn("Choose game folder", self.ui)
+        self.assertIn("Check files and build", self.ui)
+        self.assertIn("Your island starts here", self.ui)
+        self.assertIn("configureBuildSpeedPicker()", self.ui)
+
+    def test_build_progress_logs_and_outputs_share_the_build_screen(self):
+        build_page = self.ui.split("private void buildPort()", 1)[1].split(
+            "private final class IslandMenuSpinner", 1
+        )[0]
+        self.assertIn("buildActivity();", build_page)
+        self.assertIn("Build log", self.ui)
+        self.assertIn("Your finished game", self.ui)
+        self.assertIn(
+            "if (currentTaskCard != null) currentTaskCard.setVisibility(running ? View.VISIBLE : View.GONE);",
+            self.ui,
+        )
+
+    def test_device_tab_dock_and_liquid_glass_are_not_part_of_the_app(self):
+        self.assertNotIn("private void buildDevice(", self.ui)
+        self.assertNotIn("deviceStatus", self.ui)
+        self.assertNotIn("LiquidGlass", self.ui)
+        self.assertNotIn("liquidglass", self.gradle.lower())
+        self.assertNotIn("addNav(", self.ui)
+        self.assertNotIn("dock", self.ui.lower())
+
+    def test_settings_are_not_a_second_advanced_tools_page(self):
+        settings = self.ui.split("private void showSettings()", 1)[1].split(
+            "private interface SettingChanged", 1
+        )[0]
+        self.assertNotIn('sectionGroup(body, "Environment")', settings)
+        self.assertNotIn('rowText("Parallel jobs"', settings)
+        self.assertIn('sectionGroup(body, "Services")', settings)
+        self.assertIn('sectionGroup(body, "Appearance")', settings)
+
+    def test_advanced_retains_optional_tools_and_setup_access(self):
+        advanced = self.ui.split("private void buildAdvanced()", 1)[1].split(
+            "private void buildDrivers()", 1
+        )[0]
+        self.assertIn("Save location", advanced)
+        self.assertIn("Optional build settings", advanced)
+        self.assertIn("Graphics and drivers", advanced)
+        self.assertIn("Build environment", advanced)
+
+    def test_documentation_matches_the_single_build_screen(self):
+        self.assertIn("one main **Build** screen", self.readme)
+        self.assertIn("There is no tab bar", self.readme)
+        self.assertIn("floating dock", self.readme)
+        self.assertIn("Liquid Glass dependency", self.readme)
+
+
+if __name__ == "__main__":
+    unittest.main()
