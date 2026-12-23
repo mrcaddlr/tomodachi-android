@@ -20,5 +20,11 @@
   "app/src/main/assets/nx2a/payload/payload.json": "f7ddd0a42c55b71f84214b5fee08dc068f36c2fc",
   "app/src/main/assets/nx2a/payload/porter_sync.py": "3ec8ec42c1d087eba9ac521ce99101131dfd9916",
   "app/src/main/assets/nx2a/payload/prebuilt.py": "e6df6be718730963dca216bc8cd75c747bb5a46e",
-  "app/src/main/assets/nx2a/payload/prebuilt_key.py": "5d8ce4b54b1bf419d597985a2c67f2b4eea1477f"
+  "app/src/main/assets/nx2a/payload/prebuilt_key.py": "5d8ce4b54b1bf419d597985a2c67f2b4eea1477f",
+  "app/src/main/assets/nx2a/payload/server_state.py": "e5a9db7a282fc18996f4023749abf745179fb7ff",
+  "app/src/main/assets/nx2a/payload/webgui/server.py": "1dce574fe6ff79be8dc8cfe4f6985032cd64f9cc",
+  "app/src/main/assets/nx2a/update.json": "1cc5369ceeeba23c20dfe12d75ac8ad1f94868a3",
+  "app/src/main/java/unknown/none/nx2android/MainActivity.java": "aeefdc2a952962bc53c2930bdc7e8516d73fb9d7",
+  "app/src/main/java/unknown/none/nx2android/NativeUi.java": "98c8481d2c794c8e3c8f8a627d934508e1cdfae1",
+  "app/src/main/java/unknown/none/nx2android/ProotService.java": "b83dcaa7120f2840b0d36f2c3678e9c1bf3e8d49"
 }
