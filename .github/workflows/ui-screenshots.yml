@@ -80,7 +80,7 @@ jobs:
                                 x1, y1 = map(int, left_top.split(","))
                                 x2, y2 = map(int, right_bottom.split(","))
                                 subprocess.run(["adb", "shell", "input", "tap",
-                                                str((x1+x2)//2), str((y1+y2)//2)], check=True)
+                                                str((x1+x2)//2), str((y1+y2)//2)], check=True, timeout=10)
                                 time.sleep(2)
                                 print(f"Tapped: {label}", flush=True)
                                 return
@@ -92,7 +92,7 @@ jobs:
                         subprocess.run(["adb", "shell", "input", "swipe",
                                         str(swipe_x), str(swipe_start),
                                         str(swipe_x), str(swipe_end), "350"],
-                                       check=True)
+                                       check=True, timeout=10)
                     time.sleep(1)
                 raise RuntimeError("Could not find clickable UI text: " + label)
 
