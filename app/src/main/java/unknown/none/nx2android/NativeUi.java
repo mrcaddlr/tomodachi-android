@@ -527,6 +527,15 @@ final class NativeUi {
         quickOptions.addView(checkRow(install, "Automatically installs the generated APK on this device after a successful port."));
         pageHost.addView(quickOptions);
 
+        LinearLayout buildSpeed = card();
+        buildSpeed.addView(text("Build speed", 17, TEXT, true));
+        addTop(buildSpeed, text("Choose how many tasks can run together. 3 is a good starting point for most phones.", 13, MUTED, false), 5);
+        jobs = field("3 is recommended");
+        jobs.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        jobs.setText(preferences.getString("default_jobs", "3"));
+        addTop(buildSpeed, jobs, 8);
+        pageHost.addView(buildSpeed);
+
         replaceSigner = check("Replace APK signer when needed");
         keepWork = check("Keep temporary build files");
 
@@ -676,6 +685,19 @@ final class NativeUi {
         intro.addView(text("Extra tools", 21, TEXT, true));
         addTop(intro, text("The main build screen keeps the important steps together. These tools are here if you need to adjust the environment or graphics.", 14, MUTED, false), 6);
         pageHost.addView(intro);
+
+        LinearLayout output = card();
+        output.addView(text("Save location", 17, TEXT, true));
+        addTop(output, text("Optional. Leave this blank to use the normal output folder.", 13, MUTED, false), 4);
+        portOutput = field("Choose a different folder (optional)");
+        android.content.SharedPreferences draft = activity.getSharedPreferences("native_port_draft", Activity.MODE_PRIVATE);
+        portOutput.setText(draft.getString("port_output", preferences.getString("default_output", "")));
+        portOutput.addTextChangedListener(watcher("port_output"));
+        addTop(output, portOutput, 8);
+        Button browseOutput = pill("Choose folder", false);
+        addTop(output, browseOutput, 7);
+        browseOutput.setOnClickListener(v -> activity.pickNativePath("port_output", true));
+        pageHost.addView(output);
 
         LinearLayout extras = card();
         extras.addView(text("Optional build settings", 17, TEXT, true));
@@ -1240,7 +1262,8 @@ final class NativeUi {
             activity.getSharedPreferences("native_driver_profiles", Activity.MODE_PRIVATE).edit()
                     .putString(driverProfileKey() + ":mode", mode)
                     .putString(driverProfileKey() + ":path", mode.equals("custom") ? driverPath : mode.equals("turnip") ? driver : "").apply();
-            if (portOutput != null && portOutput.getText().length() > 0) options.put("out", portOutput.getText().toString().trim());
+            String outputPath = portOutput != null ? portOutput.getText().toString().trim() : preferences.getString("default_output", "");
+            if (!outputPath.isEmpty()) options.put("out", outputPath);
             options.put("touch", touch.isChecked());
             options.put("fps60", fps60.isChecked());
             options.put("install", install.isChecked());
