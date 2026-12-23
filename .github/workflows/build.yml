@@ -159,9 +159,7 @@ jobs:
         with:
           cmdline-tools-version: '15859902'
           accept-android-sdk-licenses: 'true'
-          packages: |
-            platforms;android-36
-            build-tools;36.0.0
+          packages: 'platforms;android-36 build-tools;36.0.0'
       - name: Verify Android SDK Platform 36 is installed
         if: steps.chg.outputs.build == 'true'
         run: |
