@@ -55,6 +55,11 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn('sectionGroup(body, "Services")', settings)
         self.assertIn('sectionGroup(body, "Appearance")', settings)
 
+    def test_advanced_subpages_return_to_advanced_before_build(self):
+        self.assertIn('else if ("advanced".equals(page)) showPage("port");', self.ui)
+        self.assertIn('if ("drivers".equals(page) || "setup".equals(page))', self.ui)
+        self.assertIn('showPage("advanced");', self.ui)
+
     def test_advanced_retains_optional_tools_and_setup_access(self):
         advanced = self.ui.split("private void buildAdvanced()", 1)[1].split(
             "private void buildDrivers()", 1
