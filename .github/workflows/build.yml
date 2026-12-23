@@ -57,6 +57,7 @@ jobs:
           print("Python payload syntax passed")
           PY
           bash -n app/src/main/assets/nx2a/payload/inner_setup.sh
+          bash -n tools/signing_key.sh
           echo "Payload shell syntax passed"
       - name: Verify payload patches against the pinned upstream porter
         run: |
@@ -181,6 +182,27 @@ jobs:
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
           "$TOOLS/aapt" dump badging "$APK" | grep -F "package: name='org.nx2a.tomodachiport'"
           echo "Release APK verification passed: $APK"
+      - name: Verify release signing identity is unchanged
+        if: steps.chg.outputs.build == 'true' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -type f | head -n 1)"
+          mkdir -p "$RUNNER_TEMP/previous-release"
+          if gh release download latest --repo "$GITHUB_REPOSITORY" --pattern tomodachi-android.apk --dir "$RUNNER_TEMP/previous-release" >/dev/null 2>&1; then
+            PREVIOUS="$RUNNER_TEMP/previous-release/tomodachi-android.apk"
+            OLD_CERT="$("$TOOLS/apksigner" verify --print-certs "$PREVIOUS" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
+            NEW_CERT="$("$TOOLS/apksigner" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
+            if [ -z "$OLD_CERT" ] || [ -z "$NEW_CERT" ] || [ "$OLD_CERT" != "$NEW_CERT" ]; then
+              echo "::error::The release signing certificate changed. Refusing to publish an APK that cannot update existing installations."
+              exit 1
+            fi
+            echo "Release signing identity matches the latest published APK."
+          else
+            echo "No previous latest APK was available for a signing-identity comparison."
+          fi
       - uses: actions/upload-artifact@v5
         if: steps.chg.outputs.build == 'true'
         with: { name: tomodachi-android-apk, path: 'app/build/outputs/apk/release/*.apk' }
