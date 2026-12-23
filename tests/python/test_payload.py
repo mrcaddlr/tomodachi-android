@@ -61,3 +61,77 @@ class NormPathTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class RendererDiagnosticsTests(unittest.TestCase):
+    def setUp(self):
+        self.server = load_server()
+        self.root = Path(tempfile.mkdtemp(prefix="nx2a-renderer-"))
+        self.pack = self.root / "TomodachiLife-data"
+        self.pack.mkdir()
+        (self.pack / "nx2a-data.json").write_text(
+            '{"package":"org.nx2a.tomodachilifelivingthedream"}', encoding="utf-8"
+        )
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def configure(self, enabled):
+        return self.server.configure_renderer_diagnostics(
+            str(self.pack), enabled, allowed_roots=[self.root]
+        )
+
+    def test_capture_adds_only_one_pass_trace_and_preserves_other_settings(self):
+        (self.pack / "env.txt").write_text(
+            "# existing profile settings\nDM_VK_SR=1\nDM_VK_TRACE_PASS=4\n", encoding="utf-8"
+        )
+        result = self.configure(True)
+        content = (self.pack / "env.txt").read_text(encoding="utf-8")
+        self.assertTrue(result["ok"])
+        self.assertEqual(content.count("DM_VK_TRACE_PASS="), 1)
+        self.assertIn("DM_VK_TRACE_PASS=-2\n", content)
+        self.assertIn("DM_VK_SR=1\n", content)
+        self.assertIn("# existing profile settings\n", content)
+
+    def test_capture_is_idempotent(self):
+        self.configure(True)
+        result = self.configure(True)
+        self.assertFalse(result["changed"])
+        self.assertEqual((self.pack / "env.txt").read_text().count("DM_VK_TRACE_PASS="), 1)
+
+    def test_disable_removes_only_renderer_capture(self):
+        (self.pack / "env.txt").write_text(
+            "DM_VK_SR=1\nDM_VK_TRACE_PASS=-2\nDM_VK_DRIVER=auto\n", encoding="utf-8"
+        )
+        result = self.configure(False)
+        content = (self.pack / "env.txt").read_text(encoding="utf-8")
+        self.assertTrue(result["ok"])
+        self.assertNotIn("DM_VK_TRACE_PASS=", content)
+        self.assertIn("DM_VK_SR=1\n", content)
+        self.assertIn("DM_VK_DRIVER=auto\n", content)
+
+    def test_wrong_package_is_rejected_without_writing(self):
+        (self.pack / "nx2a-data.json").write_text('{"package":"other.game"}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.configure(True)
+        self.assertFalse((self.pack / "env.txt").exists())
+
+    def test_symlinked_manifest_and_env_file_are_rejected(self):
+        manifest = self.pack / "nx2a-data.json"
+        manifest.unlink()
+        outside = self.root / "outside.json"
+        outside.write_text('{"package":"org.nx2a.tomodachilifelivingthedream"}', encoding="utf-8")
+        manifest.symlink_to(outside)
+        with self.assertRaises(ValueError):
+            self.configure(True)
+        manifest.unlink()
+        manifest.write_text('{"package":"org.nx2a.tomodachilifelivingthedream"}', encoding="utf-8")
+        env = self.pack / "env.txt"
+        env.symlink_to(outside)
+        with self.assertRaises(ValueError):
+            self.configure(True)
+
+    def test_path_outside_shared_storage_root_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.server.configure_renderer_diagnostics(str(self.pack), True, allowed_roots=[self.root.parent])
+
+
