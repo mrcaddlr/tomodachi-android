@@ -307,6 +307,17 @@ def main(argv=None):
                           "display": manifest.get("display", ""), "baseline": baseline_info}, ensure_ascii=False), flush=True)
         return 0
     except Exception:
+        # The temporary workspace is removed in finally, so preserve a useful tail
+        # in the Android job log before cleanup. Never print the contents of prod.keys.
+        for log_path in sorted(logs.glob("*.log")):
+            try:
+                tail = log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-80:]
+                if tail:
+                    print(f"[update diagnostics] {log_path.name}", flush=True)
+                    for line in tail:
+                        print(line.replace(str(keys), "<prod.keys>"), flush=True)
+            except OSError:
+                pass
         if not swapped and stage.exists(): remove(stage)
         raise
     finally:
