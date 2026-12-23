@@ -35,7 +35,7 @@ That revision contains the Tomodachi profile for title ID `010051F0207B2000`, up
 
 The upstream profile reports a 60 FPS test on a Lenovo Legion Y700 (TB322FC) with Snapdragon 8 Elite, Adreno 830 and Android 16. This is an upstream result on that hardware, not a compatibility guarantee for other devices. The project aims for broad ARM64 Vulkan compatibility and does not assume one specific phone or GPU.
 
-The app validates the selected title ID, supported profile and expected update before porting. It also records a signature of the selected file paths and metadata, requiring a fresh inspection if the selection changes before the build proceeds.
+The app accepts only the Tomodachi Life title ID `010051F0207B2000` with the supported 1.0.4 (`v262144`) profile. Other Switch games and unsupported updates are rejected before a build can start. It also records a signature of the selected file paths and metadata, requiring a fresh inspection if the selection changes before the build proceeds.
 
 See [Compatibility and device testing](docs/COMPATIBILITY.md) for the test matrix and required checks.
 
@@ -43,14 +43,16 @@ See [Compatibility and device testing](docs/COMPATIBILITY.md) for the test matri
 
 The interface has one main **Build** screen. It contains the game-folder picker, the few choices most people need, build progress, readable logs, and saved outputs. **Advanced** contains graphics and driver tools, environment setup, and optional build switches. **Settings** contains appearance, saved defaults, and Shizuku service controls. There is no tab bar, device-management section, floating dock, or Liquid Glass dependency.
 
-The visual direction is a Tomodachi Life-inspired island theme: a bright sky-blue backdrop, rounded cream-white cards with soft navy outlines, bubblegum-pink primary buttons, a sunny island illustration, and friendly rounded type. Nothing in the app uses Nintendo logos, characters, or artwork. The full design system and the rules for extending it are in [the Tomodachi UI guidelines](docs/TOMODACHI_UI_GUIDELINES.md). The main path is deliberately short: choose the game folder, leave **Balanced · recommended** selected, then press **Check files and build**. The app remembers the selected build-speed preference for the next port. First-run setup automatically opens Build when the required environment checks pass.
+The visual direction is a Tomodachi Life-inspired island theme: a bright sky-blue backdrop, rounded cream-white cards with soft navy outlines, bubblegum-pink primary buttons, a sunny island illustration, and friendly rounded type. Nothing in the app uses Nintendo logos, characters, or artwork. The full design system and the rules for extending it are in [the Tomodachi UI guidelines](docs/TOMODACHI_UI_GUIDELINES.md). The main path is deliberately short: choose the game folder, leave **Balanced · recommended** selected, then press **Check files and build**. The app remembers the selected build-speed preference for the next port. High-memory devices also get a Turbo option with more parallel porter tasks. First-run setup automatically opens Build when the required environment checks pass.
 
 ## What the app does
 
 - Prepares an ARM64 proot workspace and its required build tools.
 - Synchronizes the exact porter revision pinned in the payload manifest.
-- Reuses unchanged internal staging links between repeated inspection and build steps, while the porter retains its existing incremental extraction and translator caches.
-- Inspects the selected game and rejects unsupported title IDs or update profiles.
+- Reuses unchanged internal staging links, caches successful porter patch validation for the exact payload/revision pair, and retains incremental extraction and translator caches.
+- Adapts parallel porter task counts to the device's CPU and memory budget.
+- Inspects the selected game and rejects anything other than the supported Tomodachi Life title ID and update profile.
+- Automatically installs and selects a checksum-verified Turnip driver on supported Adreno 6xx/7xx GPUs; other GPUs keep Android's vendor Vulkan driver.
 - Applies and validates the project's Tomodachi compatibility patches.
 - Builds the Android game APK and its separate data pack.
 - Includes Android installation and data-transfer helpers using wireless debugging / Shizuku.
@@ -121,23 +123,24 @@ A data pack created by an older version without a baseline needs one fresh full 
 
 ## Graphics and upscaling
 
-The pinned renderer includes **SGSR 1.0**, a shared Vulkan presentation upscaler, plus selective dynamic-resolution mechanisms for games with known render-scale stubs or timestamp-driven engine controllers. Those mechanisms are not universal, and Tomodachi Life has not yet been verified to support either. SGSR improves reconstruction when the completed frame is enlarged, but does not lower the game's internal render resolution.
+**AMD FidelityFX Super Resolution 1.0 (FSR 1)** is the selected upscaler. Its EASU pass performs edge-adaptive spatial upscaling and its optional RCAS pass applies contrast-adaptive sharpening. The renderer integration is still in progress. The app therefore disables the old SGSR switch and keeps new ports on the normal presentation path until the real FSR 1 pipeline is ready. The Advanced → Graphics page currently saves the intended RCAS sharpness preference without claiming that FSR is active.
 
-The Advanced → Graphics page exposes **SGSR 1.0** and sharpness defaults. Saved preferences are applied automatically to newly built data packs and can also be written to an existing selected pack. They are stored in `settings.txt`, can still be changed from the game's pause menu, and take effect when the updated data pack is copied to the installed game's files folder. The page also includes a one-submission Vulkan pass map and NVN GPU timestamp-caller capture. Together they show render-target structure and whether the game reads GPU timestamps for an internal dynamic-resolution controller.
+FSR 1 is spatial reconstruction. It does not lower the game's internal render resolution by itself, and it is not a temporal upscaler. A separate renderer-level resolution change would be needed for performance gains from rendering fewer pixels. The pinned renderer's existing `DM_RENDER_SCALE` and `DM_DYN_SCALE` paths are title/engine-specific and have not been established for Tomodachi Life.
 
-SGSR reconstructs the completed frame during presentation. It does not lower the game's internal render resolution. The pinned renderer's existing `DM_RENDER_SCALE` path only works with games that contain specific render-scale stubs, and its `DM_DYN_SCALE` path depends on engine-specific timestamp behaviour. Neither has been established for Tomodachi Life. A genuine renderer-level scale must resize compatible scene targets before rendering while keeping depth, UI, post-processing and fixed-resolution resources coherent. No FPS improvement is claimed until the implementation is verified on representative Vulkan devices.
+The existing upstream SGSR code is documented for reference only and is disabled by the app. FSR 1 integration must use AMD's EASU and RCAS algorithms, keep native blit as a safe fallback, and preserve the game's output crop, orientation, letterboxing and Android overlay. No FPS improvement is claimed from FSR 1 alone.
 
-See [the upscaling architecture investigation](docs/UPSCALING.md) for the existing implementation, limitations and proposed engineering sequence.
+See [the upscaling architecture investigation](docs/UPSCALING.md) for the implementation plan and current limitations.
 
 ## Development order
 
 The remaining development work is intentionally ordered as follows:
 
-1. **Internal-resolution scaling:** implement a safe renderer-level path for compatible scene targets. Keep native resolution as the fallback.
-2. **Graphics configuration:** the SGSR toggle, sharpness controls, saved defaults and automatic application to new ports are now integrated. Expand the controls as shared-renderer support grows.
-3. **Porting-pipeline efficiency:** unchanged game-file staging links are now reused; continue reducing repeated setup and staging work while preserving the existing incremental build caches.
-4. **Advanced graphics:** add further rendering and frame-pacing improvements only where the shared renderer can support them safely.
-5. **Game data management:** handle this after the graphics and porting work above. It is the final development milestone.
+1. **FSR 1 renderer integration:** replace the legacy SGSR presentation path with AMD's EASU and RCAS passes, retaining the native blit fallback.
+2. **Internal-resolution scaling:** investigate a separate safe renderer-level path for compatible scene targets. Keep native resolution as the fallback.
+3. **Graphics configuration:** finish FSR sharpness controls and automatic application to new data packs after the renderer is integrated.
+4. **Porting-pipeline efficiency:** keep improving incremental extraction, patch validation caching, staging reuse and memory-aware parallel work.
+5. **Advanced graphics:** add further rendering and frame-pacing improvements only where the shared renderer can support them safely.
+6. **Game data management:** handle this after the graphics and porting work above. It is the final development milestone.
 
 ## Build and continuous integration
 
@@ -183,7 +186,7 @@ GitHub Actions is the reference build path because it prepares the native proot 
 - [ ] Save, restart and load
 - [ ] Frame-time consistency, shader stutter and dropped frames
 - [ ] Sustained thermal and battery behaviour
-- [ ] Any future render-scale mode compared with native-resolution and SGSR-only baselines across supported GPU families
+- [ ] FSR 1 compared with native presentation across supported GPU families; any future render-scale mode measured separately
 
 ## Repository layout
 
