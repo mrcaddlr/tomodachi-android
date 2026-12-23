@@ -208,9 +208,10 @@ class RendererDiagnosticsTests(unittest.TestCase):
             str(self.pack), enabled, allowed_roots=[self.root]
         )
 
-    def test_capture_adds_only_one_pass_trace_and_preserves_other_settings(self):
+    def test_capture_adds_pass_and_timestamp_traces_and_preserves_other_settings(self):
         (self.pack / "env.txt").write_text(
-            "# existing profile settings\nDM_VK_SR=1\nDM_VK_TRACE_PASS=4\n", encoding="utf-8"
+            "# existing profile settings\nDM_VK_SR=1\nDM_VK_TRACE_PASS=4\nDM_NVN_TS_CALLER=1920x1080\n",
+            encoding="utf-8",
         )
         result = self.configure(True)
         content = (self.pack / "env.txt").read_text(encoding="utf-8")
@@ -218,6 +219,9 @@ class RendererDiagnosticsTests(unittest.TestCase):
         self.assertEqual(content.count("DM_VK_TRACE_PASS="), 2)
         self.assertIn("DM_VK_TRACE_PASS=4\n", content)
         self.assertIn("DM_VK_TRACE_PASS=-2\n", content)
+        self.assertEqual(content.count("DM_NVN_TS_CALLER="), 2)
+        self.assertIn("DM_NVN_TS_CALLER=0x0\n", content)
+        self.assertIn("DM_NVN_TS_CALLER=1920x1080\n", content)
         self.assertIn("DM_VK_SR=1\n", content)
         self.assertIn("# existing profile settings\n", content)
 
@@ -225,17 +229,24 @@ class RendererDiagnosticsTests(unittest.TestCase):
         self.configure(True)
         result = self.configure(True)
         self.assertFalse(result["changed"])
-        self.assertEqual((self.pack / "env.txt").read_text().count("DM_VK_TRACE_PASS="), 1)
+        content = (self.pack / "env.txt").read_text()
+        self.assertEqual(content.count("DM_VK_TRACE_PASS="), 1)
+        self.assertEqual(content.count("DM_NVN_TS_CALLER="), 1)
 
     def test_disable_removes_only_renderer_capture(self):
         (self.pack / "env.txt").write_text(
-            "DM_VK_SR=1\nDM_VK_TRACE_PASS=4\n# Tomodachi Android renderer capture\nDM_VK_TRACE_PASS=-2\nDM_VK_DRIVER=auto\n", encoding="utf-8"
+            "DM_VK_SR=1\nDM_VK_TRACE_PASS=4\nDM_NVN_TS_CALLER=1280x720\n"
+            "# Tomodachi Android renderer capture\nDM_VK_TRACE_PASS=-2\n"
+            "# Tomodachi Android GPU timestamp capture\nDM_NVN_TS_CALLER=0x0\nDM_VK_DRIVER=auto\n",
+            encoding="utf-8",
         )
         result = self.configure(False)
         content = (self.pack / "env.txt").read_text(encoding="utf-8")
         self.assertTrue(result["ok"])
         self.assertNotIn("DM_VK_TRACE_PASS=-2", content)
+        self.assertNotIn("DM_NVN_TS_CALLER=0x0", content)
         self.assertIn("DM_VK_TRACE_PASS=4\n", content)
+        self.assertIn("DM_NVN_TS_CALLER=1280x720\n", content)
         self.assertIn("DM_VK_SR=1\n", content)
         self.assertIn("DM_VK_DRIVER=auto\n", content)
 
