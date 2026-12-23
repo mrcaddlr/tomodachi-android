@@ -49,6 +49,7 @@ The visual direction is a Tomodachi Life-inspired island theme: a bright sky-blu
 
 - Prepares an ARM64 proot workspace and its required build tools.
 - Synchronizes the exact porter revision pinned in the payload manifest.
+- Reuses unchanged internal staging links between repeated inspection and build steps, while the porter retains its existing incremental extraction and translator caches.
 - Inspects the selected game and rejects unsupported title IDs or update profiles.
 - Applies and validates the project's Tomodachi compatibility patches.
 - Builds the Android game APK and its separate data pack.
