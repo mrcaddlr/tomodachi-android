@@ -26,5 +26,11 @@
   "app/src/main/assets/nx2a/update.json": "1cc5369ceeeba23c20dfe12d75ac8ad1f94868a3",
   "app/src/main/java/unknown/none/nx2android/MainActivity.java": "aeefdc2a952962bc53c2930bdc7e8516d73fb9d7",
   "app/src/main/java/unknown/none/nx2android/NativeUi.java": "98c8481d2c794c8e3c8f8a627d934508e1cdfae1",
-  "app/src/main/java/unknown/none/nx2android/ProotService.java": "b83dcaa7120f2840b0d36f2c3678e9c1bf3e8d49"
+  "app/src/main/java/unknown/none/nx2android/ProotService.java": "b83dcaa7120f2840b0d36f2c3678e9c1bf3e8d49",
+  "app/src/main/java/unknown/none/nx2android/Tar.java": "e64e07f0f40a4ea5b3f95ae9e8f917ee79c3aaa8",
+  "app/src/main/java/unknown/none/nx2android/library/ApkInfo.java": "29d2e6b8a7d08f216b1b3c3e99112058d64faba2",
+  "app/src/main/java/unknown/none/nx2android/library/ApkInfoReader.java": "c7a84bc0e02cc09205698c71f51a94fc3916bad5",
+  "app/src/main/java/unknown/none/nx2android/library/ArtworkManager.java": "fb35ff044656dd738406e677c7e030d02f838d40",
+  "app/src/main/java/unknown/none/nx2android/library/LibraryManager.java": "266142025c6c4be1d69b9c9f68efacd6c01fa442",
+  "app/src/main/java/unknown/none/nx2android/library/LibrarySearch.java": "2e0a4f5f0ac6f8ef3e2f9e345974dd3208659198"
 }
