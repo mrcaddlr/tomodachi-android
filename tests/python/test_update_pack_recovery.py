@@ -44,6 +44,38 @@ class UpdatePackRecoveryTests(unittest.TestCase):
         )
         return path
 
+    def make_legacy_pack(self, path):
+        path.mkdir(parents=True)
+        (path / "RomFS").mkdir()
+        (path / "mods").mkdir()
+        (path / "mods" / "main").write_bytes(b"legacy main")
+        (path / "nx2a-data.json").write_text(
+            json.dumps({"title_id": "010051F0207B2000"}), encoding="utf-8"
+        )
+        return path
+
+    def test_legacy_playable_pack_is_recognized_but_not_update_ready(self):
+        self.make_legacy_pack(self.pack)
+        self.assertTrue(UPDATE._has_basic_pack_manifest(self.pack))
+        self.assertFalse(UPDATE._has_pack_manifest(self.pack))
+
+    def test_recovery_preserves_legacy_pack_without_calling_it_corrupt(self):
+        self.make_legacy_pack(self.pack)
+        result = UPDATE.recover_interrupted_update(self.pack)
+        self.assertIn("no complete update baseline", result)
+        self.assertTrue((self.pack / "mods" / "main").is_file())
+        self.assertTrue((self.pack / "nx2a-data.json").is_file())
+
+    def test_update_explains_that_legacy_pack_needs_one_new_baseline(self):
+        self.make_legacy_pack(self.pack)
+        with self.assertRaisesRegex(ValueError, "Re-port the base game once"):
+            UPDATE.main([
+                "--data-pack", str(self.pack),
+                "--update", str(self.root / "update.nsp"),
+                "--keys", str(self.root / "prod.keys"),
+            ])
+
+
     def test_manifest_alone_is_not_a_complete_pack(self):
         self.pack.mkdir()
         (self.pack / "nx2a-data.json").write_text(
