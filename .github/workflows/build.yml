@@ -180,7 +180,8 @@ jobs:
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           "$TOOLS/zipalign" -c -v 4 "$APK"
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
-          "$TOOLS/aapt" dump badging "$APK" | grep -F "package: name='org.nx2a.tomodachiport'"
+          BADGING="$("$TOOLS/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='org.nx2a.tomodachiport' versionCode='$GITHUB_RUN_NUMBER' versionName='0.1.0-alpha.$GITHUB_RUN_NUMBER'"
           echo "Release APK verification passed: $APK"
       - name: Verify release signing identity is unchanged
         if: steps.chg.outputs.build == 'true' && github.event_name != 'pull_request'
