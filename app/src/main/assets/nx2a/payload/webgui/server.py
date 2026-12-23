@@ -7,6 +7,8 @@ from urllib.parse import urlparse, parse_qs
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / 'baseline'))
+import update_pack   # noqa: E402
 
 
 def reset_signals():
@@ -36,7 +38,7 @@ import dotnet_probe   # noqa: E402
 import prebuilt   # noqa: E402
 import adb_auto   # noqa: E402
 import server_state   # noqa: E402
-from tomodachi_policy import (ANDROID_PACKAGE, GAME_NAME, folder_signature, is_supported_title, mismatch_message)  # noqa: E402
+from tomodachi_policy import (ANDROID_PACKAGE, GAME_NAME, TITLE_ID, folder_signature, is_supported_title, mismatch_message)  # noqa: E402
 server_state.set_before(SIG_BEFORE)
 REPO = Path(os.environ.get('NX2A_REPO', Path.home() / 'nx2android'))
 PORT = int(os.environ.get('NX2A_PORT', '7331'))
@@ -280,6 +282,92 @@ def adb_ready():
     except (ValueError, OSError, subprocess.TimeoutExpired, AttributeError): return False
 
 
+def build_update_pack_args(options, allowed_roots=None):
+    """Build an update-only command using an existing data pack, never a base-game dump."""
+    if not isinstance(options, dict):
+        raise ValueError('Choose an existing Tomodachi data pack and its update NSP.')
+
+    def shared_path(raw, label, want_dir):
+        if not isinstance(raw, str) or not raw.strip():
+            raise ValueError(f'Choose the {label}.')
+        candidate = Path(norm_path(raw)).expanduser()
+        if candidate.is_symlink():
+            raise ValueError(f'The selected {label} cannot be a symbolic link.')
+        try:
+            resolved = candidate.resolve(strict=True)
+        except OSError as error:
+            raise ValueError(f'The selected {label} cannot be opened: {error}')
+        roots = allowed_roots
+        if roots is None:
+            roots = []
+            for raw_root in ('/sdcard', '/storage'):
+                try:
+                    root = Path(raw_root).resolve(strict=True)
+                    if root.is_dir() and root not in roots:
+                        roots.append(root)
+                except OSError:
+                    pass
+        roots = [Path(root).resolve() for root in roots]
+        if not any(resolved == root or root in resolved.parents for root in roots):
+            raise ValueError(f'Choose the {label} from shared device storage or an SD card.')
+        if want_dir and not resolved.is_dir():
+            raise ValueError(f'The selected {label} is not a folder.')
+        if not want_dir and not resolved.is_file():
+            raise ValueError(f'The selected {label} is not a file.')
+        return resolved
+
+    pack = shared_path(options.get('data_pack'), 'existing data-pack folder', True)
+    update = shared_path(options.get('update'), 'game update NSP', False)
+    if update.suffix.lower() != '.nsp':
+        raise ValueError('Choose the game update as an NSP file.')
+
+    if not update_pack._has_basic_pack_manifest(pack):
+        raise ValueError('This is not a completed Tomodachi Android data pack.')
+    try:
+        manifest = json.loads((pack / 'nx2a-data.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError) as error:
+        raise ValueError(f'The data-pack manifest could not be read: {error}')
+    if manifest.get('package') != ANDROID_PACKAGE or str(manifest.get('title_id') or '').strip().upper() != TITLE_ID:
+        raise ValueError('This data pack belongs to a different game or Android package.')
+    if not update_pack._has_pack_manifest(pack):
+        raise ValueError(
+            'This data pack predates update-only support. Re-port the base game once to create its update baseline. '
+            'After that, future updates need only the update NSP and this data pack.'
+        )
+
+    config = cfg()
+    raw_keys = config.get('keys', '')
+    if not isinstance(raw_keys, str) or not raw_keys.strip():
+        raise ValueError('Choose your prod.keys file in Setup before updating the game.')
+    keys_candidate = Path(norm_keys_path(raw_keys)).expanduser()
+    if keys_candidate.is_symlink():
+        raise ValueError('The configured prod.keys path cannot be a symbolic link.')
+    try:
+        keys = keys_candidate.resolve(strict=True)
+    except OSError as error:
+        raise ValueError(f'The configured prod.keys file cannot be opened: {error}')
+    if not keys.is_file() or not os.access(keys, os.R_OK):
+        raise ValueError('The configured prod.keys file is missing or unreadable. Re-select it in Setup.')
+    key_check = check_required_key('key_area_key_application_15')
+    if not key_check.get('ok'):
+        raise ValueError(key_check.get('message') or 'The configured prod.keys file is missing a required game key.')
+
+    try:
+        jobs = int(options.get('jobs') or 3)
+    except (TypeError, ValueError):
+        raise ValueError('Choose a valid build speed.')
+    if jobs < 1 or jobs > 8:
+        raise ValueError('Parallel jobs must be between 1 and 8.')
+
+    script = HERE.parent / 'baseline' / 'update_pack.py'
+    if not script.is_file():
+        raise ValueError('The update tool is missing from this installation. Repair the build environment and try again.')
+    return [
+        sys.executable, str(script), '--data-pack', str(pack), '--update', str(update),
+        '--keys', str(keys), '--jobs', str(jobs), '--progress', 'json',
+    ]
+
+
 def start_job(argv, kind='', options=None):
     """Returns at once: the preparation (porter sources, ready-made .NET tools: downloads that can take minutes) runs in the job's own thread, so the screen never waits on it."""
     command = list(argv)  # Capture the command before entering the worker closure.
@@ -287,7 +375,7 @@ def start_job(argv, kind='', options=None):
         if not JOB['done']: return False
         CANCEL.clear()
         opts = options or {}
-        JOB.update(p=None, lines=['Build request accepted. Preparing the port environment...'], done=False, code=None, failure='', kind=kind, stage='Preparing port environment', frac=None, seq=JOB['seq'] + 1, starting=True, started_at=time.time(), keep=bool(opts.get('keep_work')), fps60=bool(opts.get('fps60')))
+        JOB.update(p=None, lines=['Build request accepted. Preparing the port environment...'], done=False, code=None, failure='', kind=kind, stage='Preparing port environment', frac=None, seq=JOB['seq'] + 1, starting=True, started_at=time.time(), keep=bool(opts.get('keep_work')), fps60=bool(opts.get('fps60')), data_pack=str(opts.get('data_pack') or ''))
 
     def job_log(message):
         line = str(message)
@@ -1105,7 +1193,7 @@ class H(BaseHTTPRequestHandler):
         if u.path == '/api/lastlog': return self.j(last_build_log())
         if u.path == '/api/work': return self.j(work_inventory())
         if u.path == '/api/outputs': return self.j(recent_outputs())
-        if u.path == '/api/summary': return self.j({'running': not JOB['done'], 'kind': JOB['kind'], 'stage': JOB['stage'], 'frac': JOB['frac'], 'code': JOB['code'], 'failure': JOB.get('failure', ''), 'seq': JOB['seq'], 'started_at': JOB.get('started_at', 0)})
+        if u.path == '/api/summary': return self.j({'running': not JOB['done'], 'kind': JOB['kind'], 'stage': JOB['stage'], 'frac': JOB['frac'], 'code': JOB['code'], 'failure': JOB.get('failure', ''), 'seq': JOB['seq'], 'started_at': JOB.get('started_at', 0), 'data_pack': JOB.get('data_pack', '')})
         if u.path == '/api/job':
             since = int(q.get('since', ['0'])[0])
             return self.j({'lines': JOB['lines'][since:], 'next': len(JOB['lines']), 'done': JOB['done'], 'code': JOB['code'], 'seq': JOB['seq'], 'kind': JOB['kind']})
@@ -1183,6 +1271,15 @@ class H(BaseHTTPRequestHandler):
             try: args = build_port_args(o)
             except (ValueError, OSError, Exception) as e: return self.j({'started': False, 'error': str(e)})
             return self.j({'started': start_job([sys.executable, '-m', 'porter', *args], 'port', o)})
+        if u.path == '/api/update-pack':
+            if job_active(): return self.j({'started': False, 'error': 'Wait for the current task to finish before updating game data.'}, 409)
+            try:
+                command = build_update_pack_args(o)
+                pack_path = str(Path(norm_path(o.get('data_pack'))).expanduser().resolve(strict=True))
+                jobs = int(o.get('jobs') or 3)
+            except (ValueError, OSError) as error:
+                return self.j({'started': False, 'error': str(error)}, 400)
+            return self.j({'started': start_job(command, 'update', {'data_pack': pack_path, 'jobs': jobs})})
         if u.path == '/api/renderer/diagnostics':
             try:
                 return self.j(configure_renderer_diagnostics(o.get('data'), o.get('enabled')))
