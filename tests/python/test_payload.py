@@ -129,6 +129,8 @@ class StageFolderTests(unittest.TestCase):
         self.original_path = self.server.Path
         self.server.GAMES = self.root / "games"
 
+        source_dir = self.source
+
         class ExternalPath:
             def __init__(self, raw):
                 self.raw = str(raw)
@@ -138,9 +140,9 @@ class StageFolderTests(unittest.TestCase):
             def name(self):
                 return "test-game"
             def resolve(self):
-                return self.source.resolve()
+                return source_dir.resolve()
             def iterdir(self):
-                return self.source.iterdir()
+                return source_dir.iterdir()
 
         def mapped_path(raw):
             if str(raw) == "/sdcard/test-game":
