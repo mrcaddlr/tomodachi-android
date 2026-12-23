@@ -146,7 +146,7 @@ The remaining development work is intentionally ordered as follows:
 
 ## Build and continuous integration
 
-Pushes to `main` and pull requests targeting `main` run the Android validation and APK build workflow. UI-related changes also run the emulator screenshot workflow and publish a `ui-screenshots` artifact.
+Pushes to `main` and pull requests targeting `main` run the Android validation and APK build workflow.
 
 The workflow currently:
 - runs the Python regression suite;
