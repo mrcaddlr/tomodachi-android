@@ -83,6 +83,25 @@ class UpdatePackRecoveryTests(unittest.TestCase):
         )
         self.assertFalse(UPDATE._has_pack_manifest(self.pack))
 
+    def test_updated_romfs_overlay_preserves_nonconflicting_user_files(self):
+        existing = self.root / "existing-romfs"
+        updated = self.root / "updated-romfs"
+        staged = self.root / "staged-romfs"
+        (existing / "user-mods").mkdir(parents=True)
+        updated.mkdir(parents=True)
+        (existing / "user-mods" / "custom.bin").write_bytes(b"user mod")
+        (existing / "shared.bin").write_bytes(b"old game file")
+        (updated / "shared.bin").write_bytes(b"updated game file")
+        (updated / "new-game-file.bin").write_bytes(b"new file")
+
+        UPDATE.copy_tree_linked(existing, staged)
+        UPDATE.copy_tree_linked(updated, staged)
+
+        self.assertEqual((staged / "user-mods" / "custom.bin").read_bytes(), b"user mod")
+        self.assertEqual((staged / "shared.bin").read_bytes(), b"updated game file")
+        self.assertEqual((staged / "new-game-file.bin").read_bytes(), b"new file")
+
+
     def test_complete_pack_is_recognized(self):
         self.make_pack(self.pack)
         self.assertTrue(UPDATE._has_pack_manifest(self.pack))
