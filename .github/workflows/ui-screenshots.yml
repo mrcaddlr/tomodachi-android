@@ -6,8 +6,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.3.1' }
@@ -41,5 +41,5 @@ jobs:
               adb exec-out screencap -p > "$GITHUB_WORKSPACE/screens/resumed-$name.png"
               adb shell am force-stop org.nx2a.tomodachiport
             done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: { name: ui-screenshots, path: screens/*.png }
