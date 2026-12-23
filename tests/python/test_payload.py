@@ -51,6 +51,110 @@ class RemovePathsTests(unittest.TestCase):
         self.assertEqual(self.server.remove_paths(["/etc/passwd"])[0][1], "not allowed")
         self.assertEqual(self.server.remove_paths(["/tmp/../etc/passwd"])[0][1], "not allowed")
 
+class UpdatePackRequestTests(unittest.TestCase):
+    def setUp(self):
+        self.server = load_server()
+        self.root = Path(tempfile.mkdtemp(prefix="nx2a-update-request-"))
+        self.pack = self.root / "existing-data"
+        self.pack.mkdir()
+        (self.pack / "RomFS").mkdir()
+        (self.pack / "mods").mkdir()
+        (self.pack / "baseline").mkdir()
+        (self.pack / "mods" / "main").write_bytes(b"main")
+        (self.pack / "baseline" / "metadata.bin").write_bytes(b"metadata")
+        (self.pack / "baseline" / "nca_header.bin").write_bytes(b"\\x00" * 0xC00)
+        (self.pack / "baseline" / "extents.json").write_text(
+            json.dumps({"format": 2, "rawSize": 1, "nca": {"titleId": "010051F0207B2000"}}),
+            encoding="utf-8",
+        )
+        (self.pack / "nx2a-data.json").write_text(
+            json.dumps({
+                "package": "org.nx2a.tomodachilifelivingthedream",
+                "title_id": "010051F0207B2000",
+            }),
+            encoding="utf-8",
+        )
+        self.update = self.root / "update.nsp"
+        self.update.write_bytes(b"update package")
+        self.keys = self.root / "prod.keys"
+        self.keys.write_text("configured keys", encoding="utf-8")
+        self.original_cfg = self.server.cfg
+        self.original_key_check = self.server.check_required_key
+        self.server.cfg = lambda: {"keys": str(self.keys)}
+        self.server.check_required_key = lambda name: {"ok": True}
+
+    def tearDown(self):
+        self.server.cfg = self.original_cfg
+        self.server.check_required_key = self.original_key_check
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_update_command_uses_existing_pack_update_and_saved_keys_only(self):
+        command = self.server.build_update_pack_args(
+            {
+                "data_pack": str(self.pack),
+                "update": str(self.update),
+                "jobs": 3,
+                "keys": str(self.root / "untrusted-keys-from-request"),
+            },
+            allowed_roots=[self.root],
+        )
+        self.assertIn(str(self.pack.resolve()), command)
+        self.assertIn(str(self.update.resolve()), command)
+        self.assertIn(str(self.keys.resolve()), command)
+        self.assertIn("--update", command)
+        self.assertNotIn("--base-game", command)
+        self.assertNotIn(str(self.root / "untrusted-keys-from-request"), command)
+
+    def test_legacy_pack_requires_one_full_rebuild_for_a_baseline(self):
+        (self.pack / "baseline").rmdir()
+        with self.assertRaisesRegex(ValueError, "Re-port the base game once"):
+            self.server.build_update_pack_args(
+                {"data_pack": str(self.pack), "update": str(self.update)},
+                allowed_roots=[self.root],
+            )
+
+    def test_wrong_game_pack_is_rejected(self):
+        manifest = json.loads((self.pack / "nx2a-data.json").read_text())
+        manifest["package"] = "other.game"
+        (self.pack / "nx2a-data.json").write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "different game"):
+            self.server.build_update_pack_args(
+                {"data_pack": str(self.pack), "update": str(self.update)},
+                allowed_roots=[self.root],
+            )
+
+    def test_update_file_must_be_an_nsp_inside_shared_storage(self):
+        wrong = self.root / "update.xci"
+        wrong.write_bytes(b"not an update NSP")
+        with self.assertRaisesRegex(ValueError, "NSP"):
+            self.server.build_update_pack_args(
+                {"data_pack": str(self.pack), "update": str(wrong)},
+                allowed_roots=[self.root],
+            )
+        outside = Path(tempfile.mkdtemp(prefix="nx2a-outside-")) / "update.nsp"
+        outside.write_bytes(b"update")
+        self.addCleanup(lambda: shutil.rmtree(outside.parent, ignore_errors=True))
+        with self.assertRaisesRegex(ValueError, "shared device storage"):
+            self.server.build_update_pack_args(
+                {"data_pack": str(self.pack), "update": str(outside)},
+                allowed_roots=[self.root],
+            )
+
+    def test_update_requires_configured_keys_and_supported_job_count(self):
+        self.server.cfg = lambda: {}
+        with self.assertRaisesRegex(ValueError, "prod.keys"):
+            self.server.build_update_pack_args(
+                {"data_pack": str(self.pack), "update": str(self.update)},
+                allowed_roots=[self.root],
+            )
+        self.server.cfg = lambda: {"keys": str(self.keys)}
+        with self.assertRaisesRegex(ValueError, "between 1 and 8"):
+            self.server.build_update_pack_args(
+                {"data_pack": str(self.pack), "update": str(self.update), "jobs": 9},
+                allowed_roots=[self.root],
+            )
+
+
 class JobLifecycleTests(unittest.TestCase):
     def setUp(self):
         self.server = load_server()
