@@ -47,7 +47,7 @@ import java.util.concurrent.Executors;
  */
 final class NativeUi {
     private int BG, SURFACE, SURFACE_2, TEXT, MUTED, BLUE, CORAL, GREEN, RED, ORANGE;
-    private String themeMode = "system", accentName = "blue";
+    private String themeMode = "system";
     private boolean compactMode = false, reduceMotion = false, hapticsEnabled = true;
     private android.content.SharedPreferences preferences;
     private final MainActivity activity;
@@ -106,7 +106,6 @@ final class NativeUi {
         this.activity = activity;
         preferences = activity.getSharedPreferences("nx2a_ui_preferences", Activity.MODE_PRIVATE);
         themeMode = preferences.getString("theme", "system");
-        accentName = preferences.getString("accent", "blue");
         compactMode = preferences.getBoolean("compact", false);
         reduceMotion = preferences.getBoolean("reduce_motion", false);
         hapticsEnabled = preferences.getBoolean("haptics", true);
@@ -316,7 +315,7 @@ final class NativeUi {
                     .setInterpolator(new android.view.animation.PathInterpolator(.2f,.7f,.2f,1f)).start();
         }).start();
         if ("setup".equals(id)) {
-            pageTitle.setText("Setup");
+            pageTitle.setText("Environment");
             pageSubtitle.setText("A quick health check of your build environment.");
         } else if ("port".equals(id)) {
             pageTitle.setText("Build");
@@ -340,7 +339,7 @@ final class NativeUi {
     private void buildSetup() {
         final boolean firstRun = !setupComplete;
 
-        TextView eyebrow = text(firstRun ? "WELCOME TO TOMODACHI ANDROID" : "PORT SETTINGS", 11, BLUE, true);
+        TextView eyebrow = text(firstRun ? "WELCOME TO TOMODACHI ANDROID" : "BUILD ENVIRONMENT", 11, BLUE, true);
         eyebrow.setLetterSpacing(.12f);
         pageHost.addView(eyebrow);
 
@@ -864,7 +863,7 @@ final class NativeUi {
         LinearLayout setup = card();
         setup.addView(text("Build environment", 17, TEXT, true));
         addTop(setup, text("Check or repair required tools, update the pinned porter, and review storage.", 13, MUTED, false), 5);
-        Button openSetup = pill("Open setup", false);
+        Button openSetup = pill("Open environment tools", false);
         addTop(setup, openSetup, 10);
         openSetup.setOnClickListener(v -> showPage("setup"));
         pageHost.addView(setup);
@@ -1797,7 +1796,7 @@ final class NativeUi {
         g = sectionGroup(body, "Interface");
         addSwitch(g, "Compact layout", "Reduces spacing so more content fits on screen. Applies to newly opened screens.", compactMode, value -> {
             compactMode = value; savePreference("compact", value);
-            toast("Compact layout applies to newly opened screens.");
+            toast("Layout updated.");
         });
         addSwitch(g, "Reduce motion", "Limits decorative interface movement and transitions.", reduceMotion, value -> {
             reduceMotion = value; savePreference("reduce_motion", value);
@@ -1822,7 +1821,7 @@ final class NativeUi {
         addItem(g, text("Applies the selected defaults to future ports. Existing exports are not changed.", 12, MUTED, false));
         saveDefaults.setOnClickListener(v -> {
             savePreference("default_output", defaultOutputPath.getText().toString().trim());
-            // Drafts on the Port tab would otherwise keep overriding these new defaults.
+            // Build drafts would otherwise keep overriding these saved defaults.
             activity.getSharedPreferences("native_port_draft", Activity.MODE_PRIVATE).edit()
                     .remove("jobs").remove("port_output").apply();
             toast("Default save location and build options saved");
@@ -1844,15 +1843,15 @@ final class NativeUi {
         addItem(g, rowText("Tomodachi Android", "Your island-themed companion for preparing and building the Android game."));
         Button reset = destructive("Reset appearance settings");
         addItem(g, reset);
-        addItem(g, text("Restores the theme, spacing, motion, transparency, and haptic preferences to their defaults.", 12, MUTED, false));
+        addItem(g, text("Restores the theme, spacing, motion, and haptic preferences to their defaults.", 12, MUTED, false));
         reset.setOnClickListener(v -> {
             android.app.AlertDialog confirm = new android.app.AlertDialog.Builder(activity)
                     .setTitle("Reset appearance?")
-                    .setMessage("Theme, accent and interface preferences return to defaults. Porting settings stay unchanged.")
+                    .setMessage("Theme and interface preferences return to defaults. Build settings stay unchanged.")
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Reset", (d, which) -> {
                         preferences.edit().remove("theme").remove("accent").remove("compact").remove("reduce_motion").remove("haptics").apply();
-                        themeMode = "system"; accentName = "blue"; compactMode = false; reduceMotion = false; hapticsEnabled = true;
+                        themeMode = "system"; compactMode = false; reduceMotion = false; hapticsEnabled = true;
                         applyAppearance(); toast("Appearance settings reset");
                         dialog.dismiss();
                     }).create();
