@@ -600,7 +600,10 @@ def stage_folder(folder):
     if not str(p).startswith(('/sdcard', '/storage')): return str(p)
     slug = re.sub(r'[^A-Za-z0-9._-]+', '_', p.name) or 'game'
     source_id = hashlib.sha256(str(p.resolve()).encode('utf-8')).hexdigest()[:10]
-    d = GAMES / f'{slug}-{source_id}'; d.mkdir(parents=True, exist_ok=True)
+    d = GAMES / f'{slug}-{source_id}'
+    if d.is_symlink() or (d.exists() and not d.is_dir()):
+        raise ValueError(f'the internal staging folder is not a real directory: {d}')
+    d.mkdir(parents=True, exist_ok=True)
     for old in d.iterdir():   # links left by an earlier port of this folder: the game files may have been moved or deleted since, and a dangling link crashes the porter
         if old.is_symlink() and old.suffix.lower() in GAME_EXT: old.unlink()
     for f in p.iterdir():
