@@ -1,2 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><color name="ic_background">#2E2BD9</color></resources>
+<resources>
+    <color name="ic_background">#5965D8</color>
+</resources>
