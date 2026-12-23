@@ -139,5 +139,5 @@ Quick fix procedure if the build fails:
 - The app has no device tab, no dock, no `addNav(`, no `updateNav`, and no Liquid Glass references.
 - Settings has "Services" and "Appearance" sections and no "Environment" section.
 - The Advanced page keeps "Save location", "Optional build settings", "Graphics and drivers", and "Build environment".
-- The screenshot workflow still captures build, advanced, graphics, and settings screens in light mode and build in dark mode.
+- The screenshot workflow captures Build, Advanced, Graphics, Environment, and Settings in both light and dark modes.
 - The Tomodachi palette tokens exist (`Color.rgb(214, 240, 255)`, `PINK = dark`, `tomoFont(`, `sans-serif-rounded`), `CORAL` is gone, and this guidelines file is present with its section headings.
