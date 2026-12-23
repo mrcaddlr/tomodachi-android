@@ -3,6 +3,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'unknown.none.nx2android'
     compileSdk 36
+    buildFeatures { buildConfig = true }
     defaultConfig {
         applicationId 'org.nx2a.tomodachiport'
         minSdk 27
