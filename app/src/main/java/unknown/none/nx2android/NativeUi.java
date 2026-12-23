@@ -324,9 +324,12 @@ final class NativeUi {
         } else if ("advanced".equals(id)) {
             pageTitle.setText("Advanced");
             pageSubtitle.setText("Extra tools for when you need them.");
+        } else if ("activity".equals(id)) {
+            pageTitle.setText("Build");
+            pageSubtitle.setText("Your task is running. Progress and logs are below.");
         } else {
             pageTitle.setText("Build");
-            pageSubtitle.setText("Prepare and build your Tomodachi Life port.");
+            pageSubtitle.setText("Choose your game, check the files, and build.");
         }
         if (advancedButton != null) {
             advancedButton.setText("advanced".equals(id) ? "Build" : "Advanced");
