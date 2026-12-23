@@ -36,10 +36,10 @@ jobs:
               sleep 8
               adb exec-out screencap -p > "$GITHUB_WORKSPACE/screens/home-$name.png"
               adb shell input keyevent KEYCODE_HOME
-              adb shell monkey -p unknown.none.nx2android -c android.intent.category.LAUNCHER 1 >/dev/null
+              adb shell monkey -p org.nx2a.tomodachiport -c android.intent.category.LAUNCHER 1 >/dev/null
               sleep 4
               adb exec-out screencap -p > "$GITHUB_WORKSPACE/screens/resumed-$name.png"
-              adb shell am force-stop unknown.none.nx2android
+              adb shell am force-stop org.nx2a.tomodachiport
             done
       - uses: actions/upload-artifact@v4
         with: { name: ui-screenshots, path: screens/*.png }
