@@ -837,7 +837,7 @@ final class NativeUi {
         try {
             JSONObject body = new JSONObject();
             body.put("data", path);
-            body.put("sr", false);
+            body.put("sr", enabled);
             body.put("sharpness", sharpness);
             post("/api/graphics/settings", body, result -> {
                 boolean ok = result.optBoolean("ok");
@@ -981,20 +981,24 @@ final class NativeUi {
         Button browseRendererData = pill("Choose data-pack folder", false);
         addTop(graphicsSettings, browseRendererData, 7);
         browseRendererData.setOnClickListener(v -> activity.pickNativePath("renderer_data", true));
-        addTop(graphicsSettings, text("AMD FidelityFX FSR 1.0 is the selected upscaler. Its EASU and RCAS Vulkan passes are still being integrated, so the legacy SGSR switch stays off rather than pretending to use FSR.", 13, MUTED, false), 9);
+        CheckBox fsrEnabled = check("Enable AMD FSR 1.0 upscaling");
+        fsrEnabled.setChecked(preferences.getBoolean("graphics_sr", true));
+        addTop(graphicsSettings, checkRow(fsrEnabled, "Uses AMD's EASU spatial reconstruction during Vulkan presentation when the finished frame is enlarged. It does not lower the game's internal render resolution."), 9);
+        addTop(graphicsSettings, text("RCAS sharpening is the next FSR stage. Its preference can be saved now, but sharpening is not active until that pass is integrated.", 13, MUTED, false), 9);
         IslandMenuSpinner sharpnessSpinner = new IslandMenuSpinner(activity);
         sharpnessSpinner.setMenuTitle("Choose FSR sharpness");
         sharpnessSpinner.setAdapter(islandMenuAdapter(java.util.Arrays.asList("0 · Natural", "25 · Subtle", "50 · Balanced", "75 · Crisp", "100 · Strong")));
         sharpnessSpinner.setSelection(Math.max(0, Math.min(4, preferences.getInt("graphics_sharpness", 0) / 25)));
-        addTop(graphicsSettings, text("FSR RCAS sharpness preference", 13, TEXT, true), 9);
+        addTop(graphicsSettings, text("RCAS sharpness preference", 13, TEXT, true), 9);
         addTop(graphicsSettings, sharpnessSpinner, 6);
-        Button applyGraphics = primary("Save FSR preferences");
+        Button applyGraphics = primary("Save FSR settings");
         addTop(graphicsSettings, applyGraphics, 9);
         applyGraphics.setOnClickListener(v -> {
             int sharpness = sharpnessSpinner.getSelectedItemPosition() * 25;
-            preferences.edit().putBoolean("graphics_sr", false).putInt("graphics_sharpness", sharpness)
+            boolean enabled = fsrEnabled.isChecked();
+            preferences.edit().putBoolean("graphics_sr", enabled).putInt("graphics_sharpness", sharpness)
                     .putString("renderer_data_folder", rendererDataFolder.getText().toString().trim()).apply();
-            configureGraphicsSettings(false, sharpness);
+            configureGraphicsSettings(enabled, sharpness);
         });
         pageHost.addView(graphicsSettings);
 
@@ -1582,7 +1586,7 @@ final class NativeUi {
             options.put("install", install.isChecked());
             options.put("replace_signer", replaceSigner.isChecked());
             options.put("keep_work", keepWork.isChecked());
-            options.put("graphics_sr", false);
+            options.put("graphics_sr", preferences.getBoolean("graphics_sr", true));
             options.put("graphics_sharpness", preferences.getInt("graphics_sharpness", 0));
         } catch (Exception e) {
             toast("Could not prepare the build: " + e.getMessage());
