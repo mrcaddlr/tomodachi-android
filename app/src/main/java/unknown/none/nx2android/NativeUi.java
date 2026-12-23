@@ -75,10 +75,9 @@ final class NativeUi {
     private boolean autoDriverInstallStarted = false;
     private CheckBox customIdentity;
     private CheckBox touch, fps60, install, replaceSigner, keepWork;
-    private TextView buildStage, buildPercent, buildElapsed, buildFiles, buildLog, healthText, setupSummary, setupDetails, outputText, shizukuText, deviceStatus, deviceOutput;
+    private TextView buildStage, buildPercent, buildElapsed, buildFiles, buildLog, healthText, setupSummary, setupDetails, outputText, shizukuText;
     private ProgressBar setupProgress;
     private LinearLayout setupCheckList;
-    private EditText pairHost, pairCode, connectHost;
     private ProgressBar buildProgress;
     private View currentTaskCard;
     private boolean polling;
@@ -812,94 +811,6 @@ final class NativeUi {
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
         });
         loadDriverManager();
-    }
-
-    private void buildDevice() {
-        LinearLayout pair = card();
-        pair.addView(text("Pair this phone", 17, TEXT, true));
-        pair.addView(text("Use Android Wireless debugging to pair Tomodachi Android with this same device. Once paired, the app can reconnect automatically.", 13, MUTED, false));
-        pairHost = field("IP address and pairing port");
-        pairCode = field("6-digit pairing code");
-        addTop(pair, pairHost, 12);
-        addTop(pair, pairCode, 8);
-        Button pairButton = primary("Pair device");
-        addAction(pair, pairButton, "Uses the pairing code shown in Android Wireless debugging.", 12);
-        pairButton.setOnClickListener(v -> adbAction("pair"));
-        pageHost.addView(pair);
-
-        LinearLayout connect = card();
-        connect.addView(text("Connection", 17, TEXT, true));
-        connectHost = field("IP address and connection port");
-        addTop(connect, connectHost, 10);
-        Button connectButton = pill("Connect now", false);
-        Button autoButton = pill("Reconnect automatically", false);
-        Button forgetButton = destructive("Forget paired device");
-        addAction(connect, connectButton, "Connects to the paired device using its connection port.", 9);
-        addAction(connect, autoButton, "Reconnects to the saved device when Wireless debugging is available.", 8);
-        addAction(connect, forgetButton, "Clears the saved pairing so automatic reconnection stops.", 8);
-        connectButton.setOnClickListener(v -> adbAction("connect"));
-        autoButton.setOnClickListener(v -> adbAction("auto"));
-        forgetButton.setOnClickListener(v -> new android.app.AlertDialog.Builder(activity)
-                .setTitle("Forget paired device?")
-                .setMessage("This clears the saved wireless debugging pairing. You can pair the device again later.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Forget", (d, which) -> adbAction("forget"))
-                .show());
-        pageHost.addView(connect);
-
-        LinearLayout status = card();
-        status.addView(text("Device status", 17, TEXT, true));
-        deviceStatus = text("Checking connection…", 15, MUTED, false);
-        deviceStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        addTop(status, deviceStatus, 8);
-        Button refresh = pill("Refresh devices", false);
-        addAction(status, refresh, "Checks the current ADB connection state.", 10);
-        refresh.setOnClickListener(v -> refreshDevices());
-        deviceOutput = text("", 12, MUTED, false);
-        addTop(status, deviceOutput, 8);
-        pageHost.addView(status);
-        refreshDevices();
-    }
-
-    private void adbAction(String operation) {
-        JSONObject body = new JSONObject();
-        try {
-            body.put("op", operation);
-            if ("pair".equals(operation)) {
-                body.put("host", pairHost.getText().toString().trim());
-                body.put("code", pairCode.getText().toString().trim());
-            } else if ("connect".equals(operation)) {
-                body.put("host", connectHost.getText().toString().trim());
-            }
-        } catch (Exception ignored) { }
-        post("/api/adb", body, result -> {
-            String message = result.optString("out", result.optString("error", "Request finished"));
-            toast(message);
-            if (deviceOutput != null) deviceOutput.setText(message);
-            refreshDevices();
-        });
-    }
-
-    private void refreshDevices() {
-        get("/api/devices", result -> {
-            if (deviceStatus == null) return;
-            boolean ready = result.optBoolean("ready");
-            boolean paired = result.optBoolean("paired");
-            deviceStatus.setText(ready ? "Connected and ready" : paired ? "Paired. Waiting for Wireless debugging to reconnect." : "Not connected. Pair once to enable wireless debugging.");
-            deviceStatus.setTextColor(ready ? GREEN : paired ? ORANGE : MUTED);
-            deviceStatus.setContentDescription(ready ? "Connection status: connected and ready"
-                    : paired ? "Connection status: paired, waiting for wireless debugging to reconnect"
-                    : "Connection status: not connected. Pair this phone to continue.");
-            JSONArray devices = result.optJSONArray("devices");
-            StringBuilder b = new StringBuilder();
-            if (devices != null) for (int i=0;i<devices.length();i++) {
-                JSONObject d = devices.optJSONObject(i);
-                if (d != null) b.append(d.optString("serial")).append(" · ").append(d.optString("state")).append("\n");
-            }
-            if (result.has("error")) b.append(result.optString("error"));
-            if (!result.optString("note").isEmpty()) b.append(result.optString("note"));
-            deviceOutput.setText(b.toString());
-        });
     }
 
     private void buildActivity() {
