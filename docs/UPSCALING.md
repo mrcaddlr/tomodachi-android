@@ -6,7 +6,7 @@ The pinned nx2android renderer already contains a generic Vulkan presentation up
 
 That is useful image reconstruction, but it does **not** currently provide the performance feature requested for this project: rendering the game's 3D scene at a lower internal resolution and reconstructing it to the display resolution. The current pass receives the game's already-rendered output and enlarges it during presentation. It cannot recover the GPU time already spent rendering that output.
 
-Therefore, simply exposing the existing `sr` switch in the Android app's Graphics settings would make the setting easier to reach and potentially universal across games, but it would not create the expected FPS gains.
+Therefore, simply exposing the existing `sr` switch in the Android app's Advanced → Graphics settings would make the setting easier to reach and potentially universal across games, but it would not create the expected FPS gains.
 
 ## What exists in the pinned renderer
 
@@ -85,7 +85,7 @@ The initial implementation should remain spatial and avoid claiming temporal FSR
 
 ### 5. Make the setting global at the app layer
 
-The requested UX is a renderer-wide preference accessible from the Android app's Graphics settings, not a Tomodachi profile option. The companion app should persist a global graphics preference and pass it to the shared runtime when launching any supported port.
+The requested UX is a renderer-wide preference accessible from the Android app's Advanced → Graphics settings, not a Tomodachi profile option. The companion app should persist a global graphics preference and pass it to the shared runtime when launching any supported port.
 
 Changing the preference must not require rebuilding or re-porting a game. Per-game overrides can be considered later, but should not silently override the global default.
 
@@ -115,7 +115,7 @@ A performance claim is valid only when GPU-bound scenes show a repeatable frame-
 
 ## Capturing a renderer pass map
 
-The Graphics page can prepare the pinned renderer's existing one-submission diagnostic. Choose the generated Tomodachi data-pack folder and select **Prepare one-submission capture**. The app validates `nx2a-data.json` and updates only its `env.txt`; existing environment settings are preserved. Copy the updated data pack to the installed game's files folder before launching.
+The Advanced → Graphics page can prepare the pinned renderer's existing one-submission diagnostic. Choose the generated Tomodachi data-pack folder and select **Prepare one-submission capture**. The app validates `nx2a-data.json` and updates only its `env.txt`; existing environment settings are preserved. Copy the updated data pack to the installed game's files folder before launching.
 
 The renderer reads `DM_VK_TRACE_PASS=-2` from `env.txt` and lists the passes in one submission. This is a diagnostic snapshot, not a persistent trace and not a render-scale control. It is intended to establish an initial map of colour/depth attachment dimensions and pass structure. The game's `log.txt` is written under:
 
@@ -123,7 +123,7 @@ The renderer reads `DM_VK_TRACE_PASS=-2` from `env.txt` and lists the passes in 
 /sdcard/Android/data/org.nx2a.tomodachilifelivingthedream/files/log.txt
 ```
 
-After collecting the log, use **Disable capture** in the Graphics page and copy the updated data pack again. This removes only the line managed by Tomodachi Android and preserves any pre-existing `DM_VK_TRACE_PASS` value and other settings. The renderer capture does not alter the game image or claim an FPS improvement.
+After collecting the log, use **Disable capture** in the Advanced → Graphics page and copy the updated data pack again. This removes only the line managed by Tomodachi Android and preserves any pre-existing `DM_VK_TRACE_PASS` value and other settings. The renderer capture does not alter the game image or claim an FPS improvement.
 
 ## Current status
 
