@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.10.2' }
+        with: { gradle-version: '9.3.1' }
       - name: Build debug APK
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
@@ -31,7 +31,7 @@ jobs:
             for mode in no yes; do
               name=$([ "$mode" = yes ] && echo dark || echo light)
               adb shell cmd uimode night "$mode"
-              adb shell monkey -p unknown.none.nx2android -c android.intent.category.LAUNCHER 1 >/dev/null
+              adb shell monkey -p org.nx2a.tomodachiport -c android.intent.category.LAUNCHER 1 >/dev/null
               sleep 8
               adb exec-out screencap -p > "$GITHUB_WORKSPACE/screens/home-$name.png"
               adb shell input keyevent KEYCODE_HOME
