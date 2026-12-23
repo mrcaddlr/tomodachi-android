@@ -415,7 +415,7 @@ final class NativeUi {
             post("/api/repair", new JSONObject(), r -> {
                 setBusy(updatePorter, false);
                 if (r.optBoolean("started")) {
-                    toast("Porter update started. Follow it on the Build screen.");
+                    toast("Game builder update started. Follow it on the Build screen.");
                     showPage("activity");
                     refreshActivity();
                 } else toast(r.optString("error", "Could not start porter update."));
@@ -1374,8 +1374,8 @@ final class NativeUi {
         String jobText = jobs == null ? "" : jobs.getText().toString().trim();
         if (!jobText.isEmpty()) {
             try { jobCount = Integer.parseInt(jobText); }
-            catch (NumberFormatException e) { toast("Enter a valid parallel job count"); return; }
-            if (jobCount < 1 || jobCount > 8) { toast("Parallel jobs must be between 1 and 8"); return; }
+            catch (NumberFormatException e) { toast("Choose a valid build speed from the list."); return; }
+            if (jobCount < 1 || jobCount > 8) { toast("That build speed is not supported. Choose Balanced to reset it."); return; }
         }
 
         JSONObject options = new JSONObject();
@@ -1423,7 +1423,7 @@ final class NativeUi {
             options.put("replace_signer", replaceSigner.isChecked());
             options.put("keep_work", keepWork.isChecked());
         } catch (Exception e) {
-            toast("Could not prepare port settings: " + e.getMessage());
+            toast("Could not prepare the build: " + e.getMessage());
             return;
         }
 
@@ -1448,7 +1448,7 @@ final class NativeUi {
         post("/api/port", options, result -> {
             if (!result.optBoolean("started")) { toast(result.optString("error", "Another task is already running")); return; }
             taskRunning = true;
-            since = 0; lastBuildOutput = ""; lastBuildPrettyOutput = ""; apkPath = ""; dataPackage = ""; currentJobProducedApk = false; showPage("activity"); toast("Port started");
+            since = 0; lastBuildOutput = ""; lastBuildPrettyOutput = ""; apkPath = ""; dataPackage = ""; currentJobProducedApk = false; showPage("activity"); toast("Build started");
         });
     }
 
