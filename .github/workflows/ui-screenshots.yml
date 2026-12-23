@@ -48,7 +48,7 @@ jobs:
             adb shell cmd uimode night no
             mkdir -p "$GITHUB_WORKSPACE/screens"
             python3 - <<'PY'
-            import subprocess, time, xml.etree.ElementTree as ET
+            import re, subprocess, time, xml.etree.ElementTree as ET
 
             PACKAGE = "org.nx2a.tomodachiport"
 
@@ -58,8 +58,17 @@ jobs:
                 return ET.fromstring(subprocess.check_output(
                     ["adb", "shell", "cat", "/sdcard/window.xml"], text=True))
 
+            display = subprocess.check_output(["adb", "shell", "wm", "size"], text=True)
+            match = re.search(r"(\\d+)x(\\d+)", display)
+            if not match:
+                raise RuntimeError("Could not determine emulator display size")
+            swipe_x = int(match.group(1)) // 2
+            swipe_start = int(int(match.group(2)) * 0.82)
+            swipe_end = int(int(match.group(2)) * 0.34)
+
             def tap_text(label, timeout=120):
                 deadline = time.time() + timeout
+                attempts = 0
                 while time.time() < deadline:
                     try:
                         root = dump_ui()
@@ -75,6 +84,12 @@ jobs:
                                 return
                     except Exception:
                         pass
+                    attempts += 1
+                    if attempts % 3 == 0:
+                        subprocess.run(["adb", "shell", "input", "swipe",
+                                        str(swipe_x), str(swipe_start),
+                                        str(swipe_x), str(swipe_end), "350"],
+                                       check=True)
                     time.sleep(1)
                 raise RuntimeError("Could not find clickable UI text: " + label)
 
