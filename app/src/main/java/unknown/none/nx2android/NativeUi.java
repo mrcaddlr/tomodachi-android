@@ -1124,6 +1124,10 @@ final class NativeUi {
             if (setupDetails != null) setupDetails.setText(missing == 0
                     ? "All required components are ready. Optional checks can be reviewed below."
                     : "Resolve the required items marked Needs attention. Optional items can be skipped.");
+            if (justCompleted && "setup".equals(page)) {
+                toast("Everything is ready. Your island is waiting.");
+                showPage("port");
+            }
         });
     }
 
@@ -1872,7 +1876,7 @@ final class NativeUi {
     private interface SettingChanged { void changed(String value); }
     private interface ToggleChanged { void changed(boolean value); }
 
-    /** A grouped, rounded section (the iOS "inset grouped" style). Returns the card that holds its rows. */
+    /** A grouped, rounded section. Returns the card that holds its rows. */
     private LinearLayout sectionGroup(LinearLayout body, String header) {
         TextView label = text(header, 13, MUTED, true);
         label.setPadding(dp(4), 0, 0, 0);
