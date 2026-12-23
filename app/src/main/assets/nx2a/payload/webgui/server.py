@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""nx2android local API service (stdlib only) that drives `python -m porter`. The native Android app authenticates every request with a per-launch token and a loopback Host check."""
+"""Tomodachi Android local API service (stdlib only) that drives `python -m porter`. The native Android app authenticates every request with a per-launch token and a loopback Host check."""
 import contextlib, glob, hashlib, hmac, http.cookies, io, json, os, re, select, signal, subprocess, sys, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -117,7 +117,7 @@ def check_required_key(key_name):
     if not path.is_file():
         return {'ok': False, 'status': 'missing_file', 'message': f'The configured prod.keys file cannot be found: {path}. Re-select it in Setup.'}
     if not os.access(path, os.R_OK):
-        return {'ok': False, 'status': 'unreadable', 'message': 'The configured prod.keys file exists but nx2android cannot read it. Re-select the file and check its access permissions.'}
+        return {'ok': False, 'status': 'unreadable', 'message': 'The configured prod.keys file exists but Tomodachi Android cannot read it. Re-select the file and check its access permissions.'}
     value_state = 'missing'
     try:
         with path.open('r', encoding='utf-8-sig', errors='replace') as stream:
@@ -1080,7 +1080,7 @@ class H(BaseHTTPRequestHandler):
             if job_active(): return self.j({"started": False, "error": "Wait for the current task to finish before updating a game's native runtime."}, 409)
             package = str(o.get('package') or '').strip()
             if not re.fullmatch(r'[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+', package):
-                return self.j({'started': False, 'error': 'Choose an installed nx2android game with a valid Android package name.'}, 400)
+                return self.j({'started': False, 'error': 'Choose the installed Tomodachi Life game package.'}, 400)
             try: jobs = min(8, max(1, int(o.get('jobs') or 3)))
             except (TypeError, ValueError): jobs = 3
             command = [sys.executable, '-m', 'porter', 'host', '--package', package, '--jobs', str(jobs), '--json']
@@ -1121,16 +1121,16 @@ class H(BaseHTTPRequestHandler):
         if u.path == '/api/checkupdate':
             got = check_update(); return self.j({'ready': got or ver(OTA) > int(VERSION or 0), 'msg': UPD['msg']})
         if u.path == '/api/expfile':
-            t = Path('/sdcard/Switch/nx2android-proot-experiments.txt')
+            t = Path('/sdcard/Switch/tomodachi-android-proot-experiments.txt')
             try: return self.j({'path': str(t), 'age': int(time.time() - t.stat().st_mtime), 'text': t.read_text(errors='replace')})
             except OSError: return self.j({})
         if u.path == '/api/tracefile':
-            t = Path('/sdcard/Switch/nx2android-proot-trace.txt')
+            t = Path('/sdcard/Switch/tomodachi-android-proot-trace.txt')
             try: return self.j({'path': str(t), 'age': int(time.time() - t.stat().st_mtime), 'tail': '\n'.join(t.read_text(errors='replace').splitlines()[-90:])})
             except OSError: return self.j({})
         if u.path == '/api/dotnet':
             rep = dotnet_probe.full_report()
-            try: Path('/sdcard/Switch').mkdir(parents=True, exist_ok=True); Path('/sdcard/Switch/nx2android-dotnet-report.txt').write_text('\n'.join(rep))
+            try: Path('/sdcard/Switch').mkdir(parents=True, exist_ok=True); Path('/sdcard/Switch/tomodachi-android-dotnet-report.txt').write_text('\n'.join(rep))
             except OSError: pass
             return self.j({'report': rep, 'saved': dotnet_probe.saved()})
         if u.path == '/api/rm':
@@ -1182,5 +1182,5 @@ if __name__ == '__main__':
     threading.Thread(target=bootstrap_build_environment, name='nx2a-build-bootstrap', daemon=True).start()
     threading.Thread(target=auto_porter, daemon=True).start()
     threading.Thread(target=adb_auto.loop, args=(ENV, lambda: not JOB['done']), daemon=True).start()
-    print(f'nx2android API {VERSION} on 127.0.0.1:{PORT} (porter: {REPO}; initial sync in background)', flush=True)
+    print(f'Tomodachi Android API {VERSION} on 127.0.0.1:{PORT} (porter: {REPO}; initial sync in background)', flush=True)
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
