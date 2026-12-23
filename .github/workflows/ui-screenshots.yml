@@ -66,7 +66,8 @@ jobs:
             swipe_start = int(int(match.group(2)) * 0.82)
             swipe_end = int(int(match.group(2)) * 0.34)
 
-            def tap_text(label, timeout=120):
+            def tap_text(label, timeout=45):
+                print(f"Looking for clickable text: {label}", flush=True)
                 deadline = time.time() + timeout
                 attempts = 0
                 while time.time() < deadline:
@@ -81,11 +82,13 @@ jobs:
                                 subprocess.run(["adb", "shell", "input", "tap",
                                                 str((x1+x2)//2), str((y1+y2)//2)], check=True)
                                 time.sleep(2)
+                                print(f"Tapped: {label}", flush=True)
                                 return
                     except Exception:
                         pass
                     attempts += 1
                     if attempts % 3 == 0:
+                        print(f"Scrolling while looking for: {label}", flush=True)
                         subprocess.run(["adb", "shell", "input", "swipe",
                                         str(swipe_x), str(swipe_start),
                                         str(swipe_x), str(swipe_end), "350"],
