@@ -330,7 +330,7 @@ final class NativeUi {
             pageTitle.setText("Build");
             pageSubtitle.setText("Prepare and build your Tomodachi Life port.");
         }
-        if (advancedButton != null) advancedButton.setText("port".equals(id) ? "Advanced" : "Build");
+        if (advancedButton != null) advancedButton.setText(("port".equals(id) || "activity".equals(id)) ? "Advanced" : "Build");
     }
 
     private void buildSetup() {
