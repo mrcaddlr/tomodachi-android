@@ -122,9 +122,21 @@ A data pack created by an older version without a baseline needs one fresh full 
 
 The pinned renderer includes **SGSR 1.0**, a shared Vulkan presentation upscaler, plus selective dynamic-resolution mechanisms for games with known render-scale stubs or timestamp-driven engine controllers. Those mechanisms are not universal, and Tomodachi Life has not yet been verified to support either. SGSR improves reconstruction when the completed frame is enlarged, but does not lower the game's internal render resolution.
 
-The Advanced → Graphics page includes a one-submission Vulkan pass map and NVN GPU timestamp-caller capture. Together they show render-target structure and whether the game reads GPU timestamps for an internal dynamic-resolution controller. The next graphics milestone is a universal renderer-level render-scale path, controlled from the app's Advanced → Graphics settings and applied without rebuilding or re-porting a game. It must preserve depth, UI, post-processing and other fixed-resolution resources. No FPS improvement is claimed until it is benchmarked across representative Adreno and other supported Vulkan devices.
+The Advanced → Graphics page exposes **SGSR 1.0** and sharpness defaults for a selected data pack. They are saved in its `settings.txt` and can still be changed from the game's pause menu. After applying them, copy the updated data pack to the installed game's files folder. The page also includes a one-submission Vulkan pass map and NVN GPU timestamp-caller capture. Together they show render-target structure and whether the game reads GPU timestamps for an internal dynamic-resolution controller.
+
+SGSR reconstructs the completed frame during presentation. It does not lower the game's internal render resolution. The pinned renderer's existing `DM_RENDER_SCALE` path only works with games that contain specific render-scale stubs, and its `DM_DYN_SCALE` path depends on engine-specific timestamp behaviour. Neither has been established for Tomodachi Life. A genuine renderer-level scale must resize compatible scene targets before rendering while keeping depth, UI, post-processing and fixed-resolution resources coherent. No FPS improvement is claimed until the implementation is verified on representative Vulkan devices.
 
 See [the upscaling architecture investigation](docs/UPSCALING.md) for the existing implementation, limitations and proposed engineering sequence.
+
+## Development order
+
+The remaining development work is intentionally ordered as follows:
+
+1. **Internal-resolution scaling:** implement a safe renderer-level path for compatible scene targets. Keep native resolution as the fallback.
+2. **Graphics configuration:** finish app-level graphics preferences and SGSR integration without requiring a re-port.
+3. **Porting-pipeline efficiency:** continue reducing repeated setup and staging work while preserving the existing incremental build caches.
+4. **Advanced graphics:** add further rendering and frame-pacing improvements only where the shared renderer can support them safely.
+5. **Game data management:** handle this after the graphics and porting work above. It is the final development milestone.
 
 ## Build and continuous integration
 
