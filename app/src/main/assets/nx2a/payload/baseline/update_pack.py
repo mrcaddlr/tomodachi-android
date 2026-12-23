@@ -88,6 +88,28 @@ def _has_pack_manifest(path: Path) -> bool:
         return False
 
 
+def _has_basic_pack_manifest(path: Path) -> bool:
+    """Recognize an existing port without claiming it has update-recovery data."""
+    try:
+        path = Path(path)
+        manifest_path = path / "nx2a-data.json"
+        if not (
+            path.is_dir() and not path.is_symlink()
+            and manifest_path.is_file() and not manifest_path.is_symlink()
+            and (path / "RomFS").is_dir() and not (path / "RomFS").is_symlink()
+            and (path / "mods" / "main").is_file()
+            and not (path / "mods" / "main").is_symlink()
+        ):
+            return False
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict):
+            return False
+        title_id = str(manifest.get("title_id") or "").strip().upper()
+        return len(title_id) == 16 and all(char in "0123456789ABCDEF" for char in title_id)
+    except (OSError, ValueError, TypeError):
+        return False
+
+
 def recover_interrupted_update(pack: Path) -> str:
     """Recover or clean transaction leftovers without discarding the last good pack.
 
@@ -120,6 +142,12 @@ def recover_interrupted_update(pack: Path) -> str:
         if stage.exists():
             remove(stage)
         return "cleaned interrupted update leftovers" if had_leftovers else "data pack is ready"
+
+    # A legacy port can be a valid playable pack but lack the compact baseline
+    # needed for update-only reconstruction. Keep it intact so main() can report
+    # that limitation instead of mislabeling it as interrupted/corrupt data.
+    if _has_basic_pack_manifest(pack) and not backup.exists() and not stage.exists():
+        return "existing data pack has no complete update baseline"
 
     # Neither directory is a recognizable pack. Keep all data for manual recovery.
     if backup.exists() or stage.exists() or pack.exists():
@@ -158,8 +186,13 @@ def main(argv=None):
     update = args.update.expanduser().resolve()
     keys = args.keys.expanduser().resolve()
     recover_interrupted_update(pack)
-    if not pack.is_dir() or not _has_pack_manifest(pack):
+    if not pack.is_dir() or not _has_basic_pack_manifest(pack):
         raise ValueError(f"not an nx2android data pack: {pack}")
+    if not _has_pack_manifest(pack):
+        raise ValueError(
+            "this data pack predates the update baseline. Re-port the base game once to create a baseline; "
+            "after that, future updates use only the update NSP and this data pack."
+        )
     if not update.is_file() or update.suffix.lower() != ".nsp":
         raise ValueError(f"choose an update NSP file: {update}")
     if not keys.is_file():
