@@ -1560,6 +1560,8 @@ final class NativeUi {
             options.put("install", install.isChecked());
             options.put("replace_signer", replaceSigner.isChecked());
             options.put("keep_work", keepWork.isChecked());
+            options.put("graphics_sr", preferences.getBoolean("graphics_sr", false));
+            options.put("graphics_sharpness", preferences.getInt("graphics_sharpness", 0));
         } catch (Exception e) {
             toast("Could not prepare the build: " + e.getMessage());
             return;
