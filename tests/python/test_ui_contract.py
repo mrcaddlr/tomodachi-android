@@ -92,5 +92,18 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn("Liquid Glass dependency", self.readme)
 
 
+    def test_tomodachi_theme_tokens_and_guidelines_are_present(self):
+        self.assertIn("Color.rgb(214, 240, 255)", self.ui)
+        self.assertIn("PINK = dark", self.ui)
+        self.assertIn("tomoFont(", self.ui)
+        self.assertIn("sans-serif-rounded", self.ui)
+        self.assertNotIn("CORAL", self.ui)
+        guidelines = ROOT / "docs/TOMODACHI_UI_GUIDELINES.md"
+        self.assertTrue(guidelines.exists())
+        text = guidelines.read_text(encoding="utf-8")
+        for required in ("Design tokens", "Components", "Compile-safety", "Do not copy"):
+            self.assertIn(required, text)
+
+
 if __name__ == "__main__":
     unittest.main()

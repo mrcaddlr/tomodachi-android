@@ -46,7 +46,7 @@ import java.util.concurrent.Executors;
  * no web content is rendered in the user interface.
  */
 final class NativeUi {
-    private int BG, SURFACE, SURFACE_2, TEXT, MUTED, BLUE, CORAL, GREEN, RED, ORANGE;
+    private int BG, SURFACE, SURFACE_2, TEXT, MUTED, BLUE, PINK, GREEN, RED, ORANGE;
     private String themeMode = "system";
     private boolean compactMode = false, reduceMotion = false, hapticsEnabled = true;
     private android.content.SharedPreferences preferences;
@@ -115,16 +115,16 @@ final class NativeUi {
 
     private void resolvePalette() {
         boolean dark = isDarkPalette();
-        BG = dark ? Color.rgb(28, 35, 48) : Color.rgb(255, 249, 232);
-        SURFACE = dark ? Color.rgb(42, 52, 67) : Color.rgb(255, 255, 250);
-        SURFACE_2 = dark ? Color.rgb(54, 67, 82) : Color.rgb(241, 247, 236);
-        TEXT = dark ? Color.rgb(248, 246, 235) : Color.rgb(48, 62, 66);
-        MUTED = dark ? Color.rgb(183, 197, 198) : Color.rgb(104, 124, 123);
-        GREEN = dark ? Color.rgb(142, 211, 171) : Color.rgb(75, 155, 119);
-        RED = dark ? Color.rgb(255, 137, 127) : Color.rgb(205, 83, 77);
-        ORANGE = dark ? Color.rgb(255, 202, 119) : Color.rgb(188, 125, 49);
-        BLUE = dark ? Color.rgb(116, 205, 216) : Color.rgb(73, 174, 190);
-        CORAL = dark ? Color.rgb(255, 153, 135) : Color.rgb(235, 125, 107);
+        BG = dark ? Color.rgb(22, 32, 64) : Color.rgb(214, 240, 255);
+        SURFACE = dark ? Color.rgb(36, 50, 92) : Color.rgb(255, 255, 255);
+        SURFACE_2 = dark ? Color.rgb(50, 68, 118) : Color.rgb(234, 246, 255);
+        TEXT = dark ? Color.rgb(240, 246, 255) : Color.rgb(43, 58, 103);
+        MUTED = dark ? Color.rgb(160, 176, 214) : Color.rgb(110, 125, 163);
+        GREEN = dark ? Color.rgb(120, 226, 176) : Color.rgb(64, 190, 138);
+        RED = dark ? Color.rgb(255, 122, 136) : Color.rgb(235, 80, 98);
+        ORANGE = dark ? Color.rgb(255, 200, 110) : Color.rgb(255, 176, 64);
+        BLUE = dark ? Color.rgb(110, 190, 255) : Color.rgb(63, 169, 245);
+        PINK = dark ? Color.rgb(255, 128, 176) : Color.rgb(255, 111, 163);
     }
 
     private boolean isDarkPalette() {
@@ -185,7 +185,7 @@ final class NativeUi {
         settingsButton.setText("Settings");
         settingsButton.setAllCaps(false);
         settingsButton.setTextSize(15);
-        settingsButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        settingsButton.setTypeface(tomoFont(true));
         settingsButton.setTextColor(BLUE);
         settingsButton.setMinHeight(dp(44));
         settingsButton.setPadding(dp(10), dp(7), dp(4), dp(7));
@@ -198,7 +198,7 @@ final class NativeUi {
         advancedButton.setText("Advanced");
         advancedButton.setAllCaps(false);
         advancedButton.setTextSize(15);
-        advancedButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        advancedButton.setTypeface(tomoFont(true));
         advancedButton.setTextColor(BLUE);
         advancedButton.setMinHeight(dp(44));
         advancedButton.setPadding(dp(10), dp(7), dp(4), dp(7));
@@ -244,6 +244,12 @@ final class NativeUi {
     private String greeting() {
         int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
         return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    }
+
+    /** Friendly rounded type: rounded sans on Android 10+, plain sans on older devices. */
+    static Typeface tomoFont(boolean bold) {
+        String family = Build.VERSION.SDK_INT >= 29 ? "sans-serif-rounded" : "sans-serif";
+        return Typeface.create(family, bold ? Typeface.BOLD : Typeface.NORMAL);
     }
 
     private static int tint(int color, int alpha) {
@@ -2158,18 +2164,18 @@ final class NativeUi {
     }
     private Button primary(String label) {
         Button b = new Button(activity);
-        b.setText(label); b.setAllCaps(false); b.setTextSize(17); b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        b.setText(label); b.setAllCaps(false); b.setTextSize(17); b.setTypeface(tomoFont(true));
         b.setTextColor(Color.WHITE); b.setPadding(dp(16), dp(8), dp(16), dp(8));
         b.setMinHeight(dp(44)); b.setElevation(0f); b.setStateListAnimator(null);
-        addButtonFeedback(b, CORAL, 10);
+        addButtonFeedback(b, PINK, 10);
         return b;
     }
     private Button pill(String label, boolean primary) {
         Button b = new Button(activity);
-        b.setText(label); b.setAllCaps(false); b.setTextSize(17); b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        b.setText(label); b.setAllCaps(false); b.setTextSize(17); b.setTypeface(tomoFont(true));
         b.setTextColor(primary ? Color.WHITE : BLUE); b.setPadding(dp(12), dp(8), dp(12), dp(8)); b.setMinHeight(dp(44));
         b.setElevation(0f); b.setStateListAnimator(null);
-        addButtonFeedback(b, primary ? CORAL : tint(BLUE, 0x24), 10);
+        addButtonFeedback(b, primary ? PINK : tint(BLUE, 0x24), 10);
         return b;
     }
     private Button destructive(String label) {

@@ -43,7 +43,7 @@ See [Compatibility and device testing](docs/COMPATIBILITY.md) for the test matri
 
 The interface has one main **Build** screen. It contains the game-folder picker, the few choices most people need, build progress, readable logs, and saved outputs. **Advanced** contains graphics and driver tools, environment setup, and optional build switches. **Settings** contains appearance, saved defaults, and Shizuku service controls. There is no tab bar, device-management section, floating dock, or Liquid Glass dependency.
 
-The visual direction uses a warm island palette, sea-glass aqua, soft coral, mint, rounded opaque cards, an original seaside-island illustration, and a matching island app icon. The main path is deliberately short: choose the game folder, leave **Balanced · recommended** selected, then press **Check files and build**. The app remembers the selected build-speed preference for the next port. First-run setup automatically opens Build when the required environment checks pass.
+The visual direction is a Tomodachi Life-inspired island theme: a bright sky-blue backdrop, rounded cream-white cards with soft navy outlines, bubblegum-pink primary buttons, a sunny island illustration, and friendly rounded type. Nothing in the app uses Nintendo logos, characters, or artwork. The full design system and the rules for extending it are in [the Tomodachi UI guidelines](docs/TOMODACHI_UI_GUIDELINES.md). The main path is deliberately short: choose the game folder, leave **Balanced · recommended** selected, then press **Check files and build**. The app remembers the selected build-speed preference for the next port. First-run setup automatically opens Build when the required environment checks pass.
 
 ## What the app does
 

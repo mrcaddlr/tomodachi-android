@@ -129,8 +129,8 @@ public class MainActivity extends Activity {
         int p = (int) (density + 0.5f);
         boolean dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        int bg = dark ? 0xFF1C2330 : 0xFFFFF9E8, ink = dark ? 0xFFF8F6EB : 0xFF303E42, muted = dark ? 0xFFB7C5C6 : 0xFF687C7B;
-        int accent = dark ? 0xFF74CDD8 : 0xFF49AEBE;
+        int bg = dark ? 0xFF162040 : 0xFFD6F0FF, ink = dark ? 0xFFF0F6FF : 0xFF2B3A67, muted = dark ? 0xFFA0B0D6 : 0xFF6E7DA3;
+        int accent = dark ? 0xFF6EBEFF : 0xFF3FA9F5;
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(bg);
 
