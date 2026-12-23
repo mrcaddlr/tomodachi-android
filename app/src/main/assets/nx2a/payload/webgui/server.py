@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
 
 
 def reset_signals():
