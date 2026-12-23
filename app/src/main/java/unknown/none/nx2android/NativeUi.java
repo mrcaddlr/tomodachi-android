@@ -707,6 +707,10 @@ final class NativeUi {
         addTop(extras, text("Most people can leave these alone.", 13, MUTED, false), 4);
         if (replaceSigner == null) replaceSigner = check("Replace APK signer when needed");
         if (keepWork == null) keepWork = check("Keep temporary build files");
+        replaceSigner.setOnCheckedChangeListener((button, checked) ->
+                activity.getSharedPreferences("native_port_draft", Activity.MODE_PRIVATE).edit().putBoolean("replace_signer", checked).apply());
+        keepWork.setOnCheckedChangeListener((button, checked) ->
+                activity.getSharedPreferences("native_port_draft", Activity.MODE_PRIVATE).edit().putBoolean("keep_work", checked).apply());
         extras.addView(checkRow(replaceSigner, "Only needed if Android cannot install the generated APK."));
         extras.addView(checkRow(keepWork, "Keeps temporary files for troubleshooting and uses more storage."));
         pageHost.addView(extras);
