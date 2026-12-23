@@ -196,7 +196,7 @@ public class MainActivity extends Activity {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(18*p, 18*p, 18*p, 18*p);
         GradientDrawable panelBg = new GradientDrawable();
-        panelBg.setColor(dark ? 0xFF2A3443 : 0xFFFFFFFA);
+        panelBg.setColor(dark ? 0xFF24325C : 0xFFFFFFFF);
         panelBg.setCornerRadius(23*p);
         panel.setBackground(panelBg);
         panel.setElevation(0f);
@@ -257,7 +257,7 @@ public class MainActivity extends Activity {
                 row.addView(number, new LinearLayout.LayoutParams(32*p, 30*p));
                 TextView label = new TextView(this);
                 label.setText(step[1]);
-                label.setTextColor(dark ? 0xFFD1D1D6 : 0xFF454754);
+                label.setTextColor(dark ? 0xFFD6E0F5 : 0xFF3D4D7A);
                 label.setTextSize(12);
                 LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(0, -2, 1f);
                 labelLp.leftMargin = 11*p;
@@ -271,9 +271,9 @@ public class MainActivity extends Activity {
         scroll = new ScrollView(this);
         scroll.setVisibility(View.GONE);
         scroll.setFillViewport(false);
-        scroll.setBackgroundColor(dark ? 0xFF1C1C1E : 0xFFFFFFFF);
+        scroll.setBackgroundColor(dark ? 0xFF162040 : 0xFFFFFFFF);
         logView = new TextView(this);
-        logView.setTextColor(dark ? 0xFFD1D1D6 : 0xFF555968);
+        logView.setTextColor(dark ? 0xFFD6E0F5 : 0xFF3D4D7A);
         logView.setTextSize(11);
         logView.setTypeface(Typeface.MONOSPACE);
         logView.setPadding(14*p, 14*p, 14*p, 14*p);

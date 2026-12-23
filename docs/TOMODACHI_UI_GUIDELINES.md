@@ -6,7 +6,7 @@ These guidelines describe the Tomodachi Life-inspired visual language used by To
 
 The interface should feel like a small, cozy island workshop: bright daytime sky, cream-white cards, rounded bubbly corners, one bubblegum-pink primary action per screen, and short reassuring copy. Avoid dense developer-tool layouts, monospace-first presentation, sharp corners, and dark-only chrome.
 
-Do not reproduce Nintendo logos, characters, Mii artwork, icons, fonts, sound, or screenshots. Use original illustrations and app identity.
+Do not copy Nintendo logos, characters, Mii artwork, icons, fonts, sound, or screenshots. Use original illustrations and app identity.
 
 ## Design tokens
 

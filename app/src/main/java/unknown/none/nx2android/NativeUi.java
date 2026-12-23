@@ -2107,7 +2107,7 @@ final class NativeUi {
     private TextView text(String value, int size, int color, boolean bold) {
         TextView v = new TextView(activity);
         v.setText(value); v.setTextSize(normalizedTextSize(size)); v.setTextColor(color);
-        v.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        v.setTypeface(tomoFont(bold));
         v.setIncludeFontPadding(false);
         v.setLineSpacing(dp(2), 1f);
         return v;
