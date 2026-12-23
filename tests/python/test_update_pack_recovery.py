@@ -68,7 +68,7 @@ class UpdatePackRecoveryTests(unittest.TestCase):
 
     def test_update_explains_that_legacy_pack_needs_one_new_baseline(self):
         self.make_legacy_pack(self.pack)
-        with self.assertRaisesRegex(ValueError, "Re-port the base game once"):
+        with self.assertRaisesRegex(ValueError, "no compatible update baseline"):
             UPDATE.main([
                 "--data-pack", str(self.pack),
                 "--update", str(self.root / "update.nsp"),
