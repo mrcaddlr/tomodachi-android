@@ -1166,6 +1166,15 @@ final class NativeUi {
     }
 
     private void loadOutputs() {
+        String savedDataPack = preferences.getString("last_data_pack", "");
+        if (!savedDataPack.isEmpty()) {
+            if (new java.io.File(savedDataPack).isDirectory()) {
+                dataPath = savedDataPack;
+                dataPackage = "org.nx2a.tomodachilifelivingthedream";
+            } else {
+                preferences.edit().remove("last_data_pack").apply();
+            }
+        }
         get("/api/outputs", r -> {
             if (outputText == null) return;
             JSONArray items = r.optJSONArray("items");
@@ -1688,6 +1697,7 @@ final class NativeUi {
                     currentJobProducedApk = !apkPath.isEmpty();
                     dataPath = ev.optString("data", "");
                     dataPackage = ev.optString("package", "");
+                    if (!dataPath.isEmpty()) preferences.edit().putString("last_data_pack", dataPath).apply();
                     appendPrettyBuildLine("APK created · " + apkPath);
                     appendPrettyBuildLine("Game data · " + dataPath);
                 }
@@ -1711,7 +1721,9 @@ final class NativeUi {
                 lastCompletedLogSeq = seq;
                 int code = r.optInt("code", 0);
                 currentJobProducedApk = false;
-                appendPrettyBuildLine(code == 0 ? "Task completed successfully." : "Task failed with exit code " + code + ".");
+                String completedMessage = "update".equals(r.optString("kind"))
+                        ? "Game data update completed successfully." : "Task completed successfully.";
+                appendPrettyBuildLine(code == 0 ? completedMessage : "Task failed with exit code " + code + ".");
                 if (code != 0) {
                     get("/api/lastlog", detail -> {
                         String tail = detail.optString("tail", "").trim();
@@ -1765,17 +1777,19 @@ final class NativeUi {
             if (!updatedPack.isEmpty()) {
                 dataPath = updatedPack;
                 dataPackage = "org.nx2a.tomodachilifelivingthedream";
+                preferences.edit().putString("last_data_pack", updatedPack).apply();
             }
         }
         // The active-task card is transient: completed/failed history stays in Build output.
         if (currentTaskCard != null) currentTaskCard.setVisibility(running ? View.VISIBLE : View.GONE);
         if (!running) {
             int code = r.optInt("code", 0);
+            String completedLabel = "update".equals(kind) ? "Game data updated" : "Task completed";
             buildStage.setText(kind.isEmpty() ? "No recent task" : (code == 0
-                    ? "Task completed" : "Build failed. Review the log below for the cause and next step."));
+                    ? completedLabel : "Task failed. Review the log below for the cause and next step."));
             buildStage.setTextColor(kind.isEmpty() ? MUTED : (code == 0 ? GREEN : RED));
             buildStage.setContentDescription(kind.isEmpty() ? "No recent task"
-                    : code == 0 ? "Task completed successfully" : "Build failed. Review build output for diagnostics and next steps.");
+                    : code == 0 ? completedLabel : "Task failed. Review build output for diagnostics and next steps.");
             if (buildElapsed != null) buildElapsed.setText(elapsedLabel(startedAt));
             if (buildPercent != null) {
                 buildPercent.setText(kind.isEmpty() ? "—" : (code == 0 ? "Complete" : "Failed"));
