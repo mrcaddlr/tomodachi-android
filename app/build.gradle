@@ -28,8 +28,6 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
-    // 1.0.3 is the latest compatible line built against compileSdk 36; 1.0.4+ requires API 37.
-    implementation 'com.qmdeve.liquidglass:core:1.0.3'
     // Pin 12.2.0 because it retains the public one-shot process API used for data transfer.
     implementation 'dev.rikka.shizuku:api:12.2.0'
     implementation 'dev.rikka.shizuku:provider:12.2.0'
