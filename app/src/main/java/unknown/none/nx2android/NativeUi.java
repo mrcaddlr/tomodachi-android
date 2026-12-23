@@ -67,7 +67,7 @@ final class NativeUi {
     private Button settingsButton;
     private final Runnable doctorPoll = this::refreshDoctor;
     private EditText folder, appName, packageName, jobs, vulkan, output, keys, portOutput, defaultOutputPath, rendererDataFolder;
-    private AppleMenuSpinner driverModeSpinner, installedDriverSpinner, catalogDriverSpinner;
+    private IslandMenuSpinner driverModeSpinner, installedDriverSpinner, catalogDriverSpinner;
     private TextView driverStatus, driverDeviceInfo, rendererDiagStatus;
     private JSONArray driverCatalogAssets = new JSONArray();
     private String driverProfileLoadedFor = "";
@@ -555,11 +555,11 @@ final class NativeUi {
         applyGameDriverProfile();
     }
 
-    /** A compact, native-feeling menu instead of Android's default spinner popup. */
-    private final class AppleMenuSpinner extends Spinner {
+    /** A friendly, readable choice menu instead of Android's default spinner popup. */
+    private final class IslandMenuSpinner extends Spinner {
         private String menuTitle = "Choose an option";
 
-        AppleMenuSpinner(Activity context) { super(context); }
+        IslandMenuSpinner(Activity context) { super(context); }
 
         void setMenuTitle(String title) { menuTitle = title; }
 
@@ -730,7 +730,7 @@ final class NativeUi {
 
     private void buildDrivers() {
         LinearLayout intro = card();
-        TextView eyebrow = text("DEVICE GRAPHICS", 11, BLUE, true);
+        TextView eyebrow = text("ISLAND GRAPHICS", 11, BLUE, true);
         eyebrow.setLetterSpacing(.12f);
         intro.addView(eyebrow);
         addTop(intro, text("Your graphics setup", 25, TEXT, true), 7);
@@ -762,7 +762,7 @@ final class NativeUi {
         LinearLayout automatic = card();
         automatic.addView(text("Automatic driver", 20, TEXT, true));
         addTop(automatic, text("Recommended. Tomodachi Android chooses the safest compatible driver for this game. It can install a verified Turnip build when your Adreno GPU supports it, then only activates it for profiles that need it.", 13, MUTED, false), 6);
-        driverModeSpinner = new AppleMenuSpinner(activity);
+        driverModeSpinner = new IslandMenuSpinner(activity);
         driverModeSpinner.setMenuTitle("Driver preference");
         driverModeSpinner.setAdapter(appleMenuAdapter(java.util.Arrays.asList(
                 "Auto · recommended", "Android system Vulkan", "Mesa Turnip", "Custom library")));
@@ -773,7 +773,7 @@ final class NativeUi {
         LinearLayout installed = card();
         installed.addView(text("Installed drivers", 20, TEXT, true));
         addTop(installed, text("App-local libraries available to compatible game profiles.", 13, MUTED, false), 4);
-        installedDriverSpinner = new AppleMenuSpinner(activity);
+        installedDriverSpinner = new IslandMenuSpinner(activity);
         installedDriverSpinner.setMenuTitle("Installed drivers");
         addTop(installed, installedDriverSpinner, 8);
         LinearLayout installedActions = new LinearLayout(activity);
@@ -790,7 +790,7 @@ final class NativeUi {
         LinearLayout catalogue = card();
         catalogue.addView(text("Driver catalogue", 20, TEXT, true));
         addTop(catalogue, text("Multiple verified community Turnip builds from maintained driver repositories. Every download must match its published SHA-256 checksum before it is installed.", 13, MUTED, false), 6);
-        catalogDriverSpinner = new AppleMenuSpinner(activity);
+        catalogDriverSpinner = new IslandMenuSpinner(activity);
         catalogDriverSpinner.setMenuTitle("Available driver builds");
         addTop(catalogue, catalogDriverSpinner, 8);
         Button downloadDriver = primary("Install selected driver");
@@ -1575,7 +1575,7 @@ final class NativeUi {
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-        // An iOS-style bottom sheet: rounded top corners, a grabber, and grouped rounded sections.
+        // A rounded settings sheet with grouped sections and clear touch targets.
         LinearLayout panel = new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(16), dp(8), dp(16), dp(18));
