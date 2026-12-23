@@ -294,13 +294,10 @@ final class NativeUi {
                 .withEndAction(() -> { if (splash.getParent() == root) root.removeView(splash); }).start(), 650);
     }
 
-    private void updateNav() { /* Single-screen navigation: no tab bar. */ }
-
     private void showPage(String id) {
         if (folder != null) selectedGameFolder = folder.getText().toString().trim();
         page = id;
         final int transition = ++pageTransition;
-        updateNav();
         pageHost.animate().cancel();
         pageHost.animate().alpha(0f).translationY(reduceMotion ? 0 : dp(4)).setDuration(reduceMotion ? 0 : 110).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(() -> {
             if (root == null || transition != pageTransition) return;
