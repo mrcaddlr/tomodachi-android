@@ -1,5 +1,4 @@
 """Regression tests for the single-screen Tomodachi island interface."""
-import re
 import unittest
 from pathlib import Path
 
@@ -22,6 +21,8 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn("Check files and build", self.ui)
         self.assertIn("Your island starts here", self.ui)
         self.assertIn("configureBuildSpeedPicker()", self.ui)
+        self.assertIn("selectedGameFolder = path == null ? \"\" : path.trim();", self.ui)
+        self.assertIn("applyGameDriverProfile();", self.ui)
 
     def test_build_progress_logs_and_outputs_share_the_build_screen(self):
         build_page = self.ui.split("private void buildPort()", 1)[1].split(
