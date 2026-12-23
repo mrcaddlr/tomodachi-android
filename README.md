@@ -17,8 +17,7 @@ This repository contains the Android companion and compatibility integration. It
 | Supported profile update | 1.0.4 (`v262144`) |
 | Generated game package | `org.nx2a.tomodachilifelivingthedream` |
 | Companion app package | `org.nx2a.tomodachiport` |
-| Primary device target | Samsung Galaxy Z Fold6 |
-| Target hardware | Snapdragon 8 Gen 3 / Adreno 750 |
+| Device support | ARM64 Android devices with compatible Vulkan drivers |
 | Companion architecture | ARM64 (`arm64-v8a`) |
 | Minimum Android version | Android 8.1 (API 27) |
 | Development branch | `main` |
@@ -34,16 +33,17 @@ shirai91/nx2android
 
 That revision contains the Tomodachi profile for title ID `010051F0207B2000`, update 1.0.4 / `v262144`, and the generated game package listed above. The profile includes game-specific graphics settings required by the Mii renderer.
 
-The upstream profile reports a 60 FPS test on a Lenovo Legion Y700 (TB322FC) with Snapdragon 8 Elite, Adreno 830 and Android 16. This is an upstream result on different hardware, not a benchmark for the Galaxy Z Fold6.
-
-| Device | GPU | Status |
-|---|---|---|
-| Lenovo Legion Y700 TB322FC | Adreno 830 | Upstream profile reports playable; not independently tested by this project |
-| Samsung Galaxy Z Fold6 | Adreno 750 | Primary target; on-device verification pending |
+The upstream profile reports a 60 FPS test on a Lenovo Legion Y700 (TB322FC) with Snapdragon 8 Elite, Adreno 830 and Android 16. This is an upstream result on that hardware, not a compatibility guarantee for other devices. The project aims for broad ARM64 Vulkan compatibility and does not assume one specific phone or GPU.
 
 The app validates the selected title ID, supported profile and expected update before porting. It also records a signature of the selected file paths and metadata, requiring a fresh inspection if the selection changes before the build proceeds.
 
 See [Compatibility and device testing](docs/COMPATIBILITY.md) for the test matrix and required checks.
+
+## The app layout
+
+The interface has one main **Build** screen. It contains the game-folder picker, the few choices most people need, build progress, readable logs, and saved outputs. **Advanced** contains graphics and driver tools, environment setup, and optional build switches. **Settings** contains appearance, saved defaults, and Shizuku service controls. There is no tab bar, device-management section, floating dock, or Liquid Glass dependency.
+
+The visual direction uses a warm island palette, sea-glass aqua, soft coral, mint, and rounded opaque cards. The main path is deliberately short: choose the game folder, keep the defaults unless you know you need to change them, then press **Check files and build**.
 
 ## What the app does
 
@@ -75,7 +75,7 @@ Do not upload game dumps, `prod.keys`, firmware, extracted game files or generat
 
 ### 1. Download the companion app
 
-Open [GitHub Actions](https://github.com/mrcaddlr/tomodachi-android/actions), select the newest successful `tomodachi-android` run, and download its `tomodachi-android-apk` artifact. The companion APK is the porting app, not the Nintendo game.
+Open [GitHub Releases](https://github.com/mrcaddlr/tomodachi-android/releases) and install the latest alpha APK. If a release is unavailable, open [GitHub Actions](https://github.com/mrcaddlr/tomodachi-android/actions), select the newest successful `tomodachi-android` run, and download its `tomodachi-android-apk` artifact. The companion APK is the porting app, not the Nintendo game.
 
 A versioned alpha release may also appear on [GitHub Releases](https://github.com/mrcaddlr/tomodachi-android/releases). Release publishing currently depends on GitHub workflow-token permissions, so the successful Actions artifact is the reliable download source.
 
@@ -86,11 +86,12 @@ Keep your source dump and update unchanged during inspection and porting. Have y
 ### 3. Run the port
 
 1. Install and open Tomodachi Android.
-2. Complete first-run environment setup.
-3. Select the folder containing the supported game files and provide the required key file.
-4. Run game inspection and confirm the detected title and update.
-5. Start the port and monitor the build log.
-6. When it completes, keep both generated outputs: the game APK and its matching data pack.
+2. Let the one-time setup finish. It prepares the tools automatically.
+3. On the Build screen, tap **Choose game folder** and select your game files.
+4. Leave the normal options as they are unless you need something specific.
+5. Tap **Check files and build**. The app checks the game before starting.
+6. Watch progress and the readable build log on the same screen.
+7. When it finishes, install the game and move its matching data pack using the on-screen buttons.
 
 ### 4. Install the game and transfer its data
 
@@ -108,7 +109,7 @@ For manual transfer instructions and troubleshooting, see [Copying game data](do
 
 The pinned renderer already includes **SGSR 1.0**, a shared Vulkan presentation upscaler. It improves reconstruction when the game's completed frame is enlarged to the display, but it does not lower the game's internal render resolution and therefore does not deliver the GPU workload reduction being investigated.
 
-The Graphics page now includes a one-submission Vulkan render-pass capture to collect attachment dimensions and pass structure. The next graphics milestone is a universal renderer-level render-scale path, controlled from the app's Graphics settings and applied without rebuilding or re-porting a game. It must preserve depth, UI, post-processing and other fixed-resolution resources. No FPS improvement is claimed until it is benchmarked on the Galaxy Z Fold6.
+The Advanced → Graphics page includes a one-submission Vulkan render-pass capture to collect attachment dimensions and pass structure. The next graphics milestone is a universal renderer-level render-scale path, controlled from the app's Advanced → Graphics settings and applied without rebuilding or re-porting a game. It must preserve depth, UI, post-processing and other fixed-resolution resources. No FPS improvement is claimed until it is benchmarked across representative Adreno and other supported Vulkan devices.
 
 See [the upscaling architecture investigation](docs/UPSCALING.md) for the existing implementation, limitations and proposed engineering sequence.
 
@@ -144,7 +145,7 @@ GitHub Actions is the reference build path because it prepares the native proot 
 - [ ] Correct title ID and update detection
 - [ ] APK and data-pack generation
 - [ ] Generated outputs remain available after port completion
-- [ ] Install and first boot on Galaxy Z Fold6 / Adreno 750
+- [ ] Install and first boot on representative Adreno and non-Adreno Vulkan devices
 - [ ] Clock/date handling and island loading
 - [ ] Camera movement, menus and Mii creation
 - [ ] Mii face, hair and depth rendering
@@ -152,7 +153,7 @@ GitHub Actions is the reference build path because it prepares the native proot 
 - [ ] Save, restart and load
 - [ ] Frame-time consistency, shader stutter and dropped frames
 - [ ] Sustained thermal and battery behaviour
-- [ ] Any future render-scale mode compared with native-resolution and SGSR-only baselines
+- [ ] Any future render-scale mode compared with native-resolution and SGSR-only baselines across supported GPU families
 
 ## Repository layout
 
