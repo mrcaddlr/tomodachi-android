@@ -49,6 +49,63 @@ class RemovePathsTests(unittest.TestCase):
         self.assertEqual(self.server.remove_paths(["/etc/passwd"])[0][1], "not allowed")
         self.assertEqual(self.server.remove_paths(["/tmp/../etc/passwd"])[0][1], "not allowed")
 
+class WorkCleanupTests(unittest.TestCase):
+    """Successful builds must retain final APKs and data packs during cleanup."""
+
+    def setUp(self):
+        self.server = load_server()
+        self.root = Path(tempfile.mkdtemp(prefix="nx2a-clean-"))
+        self.original_games = self.server.GAMES
+        self.server.GAMES = self.root / "games"
+        self.build = self.server.GAMES / "tomodachi" / "tomodachi_build"
+        self.build.mkdir(parents=True)
+
+    def tearDown(self):
+        self.server.GAMES = self.original_games
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_cleanup_prunes_temporary_files_but_keeps_apk_and_data_pack(self):
+        (self.build / "intermediate.bin").write_bytes(b"temporary")
+        apk = self.build / "Tomodachi.apk"
+        apk.write_bytes(b"finished apk")
+        data = self.build / "Tomodachi-data"
+        data.mkdir()
+        (data / "nx2a-data.json").write_text('{"title_id":"010051F0207B2000"}', encoding="utf-8")
+        (data / "RomFS").mkdir()
+        (data / "RomFS" / "game.bin").write_bytes(b"finished data")
+
+        freed = self.server.clean_work()
+
+        self.assertGreater(freed, 0)
+        self.assertTrue(apk.is_file())
+        self.assertTrue((data / "nx2a-data.json").is_file())
+        self.assertTrue((data / "RomFS" / "game.bin").is_file())
+        self.assertFalse((self.build / "intermediate.bin").exists())
+
+    def test_cleanup_keeps_outputs_nested_below_temporary_subdirectories(self):
+        nested = self.build / "work" / "final"
+        nested.mkdir(parents=True)
+        apk = nested / "Tomodachi.apk"
+        apk.write_bytes(b"finished apk")
+        (self.build / "work" / "throwaway.bin").write_bytes(b"temporary")
+
+        self.server.clean_work()
+
+        self.assertTrue(apk.is_file())
+        self.assertFalse((self.build / "work" / "throwaway.bin").exists())
+
+    def test_work_inventory_separates_final_output_size_from_temporary_size(self):
+        (self.build / "temporary.bin").write_bytes(b"12345")
+        apk = self.build / "Tomodachi.apk"
+        apk.write_bytes(b"123456789")
+
+        inventory = self.server.work_inventory()
+
+        self.assertEqual(inventory["outputs_bytes"], apk.stat().st_size)
+        self.assertEqual(inventory["bytes"], 5)
+        self.assertIn("Tomodachi.apk", inventory["outputs"])
+
+
 class NormPathTests(unittest.TestCase):
     def setUp(self):
         self.server = load_server()
