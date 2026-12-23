@@ -329,7 +329,6 @@ final class NativeUi {
             pageSubtitle.setText("Prepare and build your Tomodachi Life port.");
         }
         if (advancedButton != null) advancedButton.setText("port".equals(id) ? "Advanced" : "Build");
-        if ("port".equals(id)) refreshActivity();
     }
 
     private void buildSetup() {
@@ -510,82 +509,33 @@ final class NativeUi {
 
     private void buildPort() {
         LinearLayout source = card();
-        source.addView(text("Tomodachi Life game files", 17, TEXT, true));
-        source.addView(text("Choose the folder directly containing your Tomodachi Life dump and update. This app checks the title ID before it starts a build.", 13, MUTED, false));
-        folder = field("Game folder path");
+        source.addView(text("Your Tomodachi Life game", 19, TEXT, true));
+        source.addView(text("Choose the folder with your game and update. We’ll check that it’s the right one before building.", 14, MUTED, false));
+        folder = field("Tap Browse and choose your game folder");
         addTop(source, folder, 12);
-        Button browse = pill("Browse folders", false);
+        Button browse = primary("Choose game folder");
         addAction(source, browse, "Pick the folder that contains your game files.", 8);
         browse.setOnClickListener(v -> activity.pickNativePath("folder", true));
         pageHost.addView(source);
 
         LinearLayout quickOptions = card();
-        quickOptions.addView(text("Build preferences", 17, TEXT, true));
-        touch = check("Touch controls");
+        quickOptions.addView(text("A couple of choices", 17, TEXT, true));
+        touch = check("Show touch controls in the game");
         fps60 = check("Enable 60 FPS profile");
-        install = check("Install APK when finished");
+        install = check("Install the game when the build finishes");
         quickOptions.addView(checkRow(touch, "Adds on-screen controls to the ported game. Leave off if you use a controller or the game has its own touch interface."));
         fps60.setChecked(false); // Tomodachi profile supplies its own frame-rate configuration.
         quickOptions.addView(checkRow(install, "Automatically installs the generated APK on this device after a successful port."));
         pageHost.addView(quickOptions);
 
-        LinearLayout advanced = card();
-        advanced.addView(text("Advanced options", 17, TEXT, true));
-        TextView advancedToggle = text("Show advanced options  +", 15, BLUE, true);
-        advancedToggle.setPadding(dp(4), dp(8), dp(4), dp(8));
-        advancedToggle.setMinHeight(dp(44));
-        advancedToggle.setFocusable(true);
-        advancedToggle.setContentDescription("Show advanced porting options");
-        LinearLayout advancedBody = new LinearLayout(activity);
-        advancedBody.setOrientation(LinearLayout.VERTICAL);
-        advancedBody.setVisibility(preferences.getBoolean("advanced_options_open", false) ? View.VISIBLE : View.GONE);
-        addTop(advanced, advancedToggle, 3);
-        advanced.addView(advancedBody);
-        advancedToggle.setOnClickListener(v -> {
-            boolean open = advancedBody.getVisibility() != View.VISIBLE;
-            advancedBody.setVisibility(open ? View.VISIBLE : View.GONE);
-            advancedToggle.setText(open ? "Hide advanced options  −" : "Show advanced options  +");
-            preferences.edit().putBoolean("advanced_options_open", open).apply();
-        });
-        advancedToggle.setText(advancedBody.getVisibility() == View.VISIBLE ? "Hide advanced options  −" : "Show advanced options  +");
-        LinearLayout buildOptions = new LinearLayout(activity);
-        buildOptions.setOrientation(LinearLayout.VERTICAL);
-        buildOptions.setPadding(dp(15), dp(14), dp(15), dp(14));
-        buildOptions.setBackground(round(SURFACE_2, 15, isDarkPalette() ? 0xFF48484A : 0xFFE0E0E5, 1));
-        buildOptions.addView(text("Build options", 16, TEXT, true));
-        addTop(buildOptions, text("Parallel jobs controls how many compile tasks run at the same time. More jobs can shorten build time, but use more memory. If your phone runs low on RAM, use a lower value.", 13, MUTED, false), 6);
-        jobs = field("Parallel jobs (1–8)");
-        jobs.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        jobs.setText(preferences.getString("default_jobs", "3"));
-        portOutput = field("Output folder override (optional)");
-        portOutput.setText(preferences.getString("default_output", ""));
-        addTop(buildOptions, jobs, 10);
-        addTop(buildOptions, text("Output folder", 13, TEXT, true), 12);
-        addTop(buildOptions, portOutput, 6);
-        Button browsePortOutput = pill("Choose output folder", false);
-        addAction(buildOptions, browsePortOutput, "Select a different destination for this port only.", 7);
-        browsePortOutput.setOnClickListener(v -> activity.pickNativePath("port_output", true));
-        pageHost.addView(buildOptions);
-
         replaceSigner = check("Replace APK signer when needed");
         keepWork = check("Keep temporary build files");
-        LinearLayout driverShortcut = card();
-        driverShortcut.addView(text("Graphics drivers", 16, TEXT, true));
-        addTop(driverShortcut, text("Manage renderer diagnostics and app-local Vulkan drivers here.", 13, MUTED, false), 5);
-        Button openDrivers = pill("Open driver manager", true);
-        addTop(driverShortcut, openDrivers, 9);
-        openDrivers.setOnClickListener(v -> showPage("drivers"));
-        advancedBody.addView(driverShortcut);
-        advancedBody.addView(checkRow(replaceSigner, "Re-signs the output APK when its existing signing configuration prevents installation."));
-        addTop(advancedBody, text("Build files", 15, TEXT, true), 9);
-        advancedBody.addView(checkRow(keepWork, "Keeps intermediate files after the port finishes. Uses additional storage and can help with troubleshooting."));
-        pageHost.addView(advanced);
 
         LinearLayout action = card();
-        action.addView(text("Ready when you are", 17, TEXT, true));
-        action.addView(text("The build runs in the background and keeps its output files after completion.", 13, MUTED, false));
-        Button go = primary("Inspect and start port");
-        addAction(action, go, "Checks the selected game folder first, then starts the build if it passes validation.", 14);
+        action.addView(text("Ready to build your island?", 19, TEXT, true));
+        action.addView(text("We’ll check your files first, then build the Android game. Your finished files stay saved on this phone.", 14, MUTED, false));
+        Button go = primary("Check files and build");
+        addAction(action, go, "Checks your game files before starting the build.", 14);
         go.setOnClickListener(v -> startPort());
         pageHost.addView(action);
         buildActivity();
@@ -724,9 +674,18 @@ final class NativeUi {
 
     private void buildAdvanced() {
         LinearLayout intro = card();
-        intro.addView(text("A little extra control", 21, TEXT, true));
+        intro.addView(text("Extra tools", 21, TEXT, true));
         addTop(intro, text("The main build screen keeps the important steps together. These tools are here if you need to adjust the environment or graphics.", 14, MUTED, false), 6);
         pageHost.addView(intro);
+
+        LinearLayout extras = card();
+        extras.addView(text("Optional build settings", 17, TEXT, true));
+        addTop(extras, text("Most people can leave these alone.", 13, MUTED, false), 4);
+        if (replaceSigner == null) replaceSigner = check("Replace APK signer when needed");
+        if (keepWork == null) keepWork = check("Keep temporary build files");
+        extras.addView(checkRow(replaceSigner, "Only needed if Android cannot install the generated APK."));
+        extras.addView(checkRow(keepWork, "Keeps temporary files for troubleshooting and uses more storage."));
+        pageHost.addView(extras);
 
         LinearLayout graphics = card();
         graphics.addView(text("Graphics and drivers", 17, TEXT, true));
@@ -945,7 +904,7 @@ final class NativeUi {
 
     private void buildActivity() {
         LinearLayout progress = card();
-        progress.addView(text("Current task", 17, TEXT, true));
+        progress.addView(text("Build progress", 19, TEXT, true));
         buildStage = text("No active task", 15, MUTED, false);
         buildStage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         addTop(progress, buildStage, 8);
@@ -976,7 +935,7 @@ final class NativeUi {
         pageHost.addView(progress);
 
         LinearLayout logs = card();
-        logs.addView(text("Build output", 17, TEXT, true));
+        logs.addView(text("Build log", 19, TEXT, true));
         buildLog = text(lastBuildPrettyOutput.isEmpty() ? "Build steps will appear here when a task starts." : (showTechnicalBuildLog ? lastBuildOutput : lastBuildPrettyOutput), 13, MUTED, false);
         buildLog.setTextIsSelectable(true);
         buildLog.setTextSize(13);
@@ -1008,7 +967,7 @@ final class NativeUi {
         pageHost.addView(logs);
 
         LinearLayout files = card();
-        files.addView(text("Latest outputs", 17, TEXT, true));
+        files.addView(text("Your finished game", 19, TEXT, true));
         outputText = text("Loading…", 13, MUTED, false);
         addTop(files, outputText, 8);
         Button installButton = pill("Install latest APK", false);
@@ -1017,8 +976,8 @@ final class NativeUi {
             if (apkPath.isEmpty()) toast("No APK path available yet");
             else activity.installNativeApk(apkPath);
         });
-        Button transfer = pill("Transfer game data with Shizuku", false);
-        addAction(files, transfer, "Copies the finished game data into Android/data using Shizuku.", 8);
+        Button transfer = pill("Move game files into the game", false);
+        addAction(files, transfer, "Copies the finished files to the game using Shizuku. Shizuku must be running.", 8);
         transfer.setOnClickListener(v -> {
             if (dataPath.isEmpty()) toast("No data pack path available yet");
             else activity.installNativeData(dataPath, dataPackage);
@@ -1485,14 +1444,14 @@ final class NativeUi {
     }
 
     void onDataTransfer(String message, boolean success) {
-        if (buildStage != null && "activity".equals(page)) buildStage.setText(message);
+        if (buildStage != null && ("activity".equals(page) || "port".equals(page))) buildStage.setText(message);
         if (success) dataPath = "";
     }
 
     private final Runnable poller = new Runnable() {
         @Override public void run() {
             if (root == null) return;
-            if (ProotService.ready && "activity".equals(page)) refreshActivityState();
+            if (ProotService.ready && ("activity".equals(page) || "port".equals(page))) refreshActivityState();
             main.postDelayed(this, 1100);
         }
     };
@@ -1514,7 +1473,7 @@ final class NativeUi {
     }
 
     private void refreshActivityState() {
-        if (!"activity".equals(page)) return;
+        if (!"activity".equals(page) && !"port".equals(page)) return;
         get("/api/summary", this::updateSummary);
         get("/api/job?since=" + since, this::appendJob);
     }
