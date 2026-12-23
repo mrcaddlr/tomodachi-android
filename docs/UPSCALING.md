@@ -6,7 +6,7 @@ The pinned nx2android renderer already contains a generic Vulkan presentation up
 
 That is useful image reconstruction, but it does **not** currently provide the performance feature requested for this project: rendering the game's 3D scene at a lower internal resolution and reconstructing it to the display resolution. The current pass receives the game's already-rendered output and enlarges it during presentation. It cannot recover the GPU time already spent rendering that output.
 
-Therefore, simply exposing the existing `sr` switch in the Android Library would make the setting easier to reach and potentially universal across games, but it would not create the expected FPS gains.
+Therefore, simply exposing the existing `sr` switch in the Android app's Graphics settings would make the setting easier to reach and potentially universal across games, but it would not create the expected FPS gains.
 
 ## What exists in the pinned renderer
 
@@ -85,7 +85,7 @@ The initial implementation should remain spatial and avoid claiming temporal FSR
 
 ### 5. Make the setting global at the app layer
 
-The requested UX is a renderer-wide preference accessible from the Android Library, not a Tomodachi profile option. The companion app should persist a global graphics preference and pass it to the shared runtime when launching any supported port.
+The requested UX is a renderer-wide preference accessible from the Android app's Graphics settings, not a Tomodachi profile option. The companion app should persist a global graphics preference and pass it to the shared runtime when launching any supported port.
 
 Changing the preference must not require rebuilding or re-porting a game. Per-game overrides can be considered later, but should not silently override the global default.
 
@@ -105,7 +105,7 @@ A performance claim is valid only when GPU-bound scenes show a repeatable frame-
 
 ## Acceptance criteria
 
-- One global Library control applies to all supported ports using the shared renderer.
+- One global Graphics setting applies to all supported ports using the shared renderer.
 - The preference survives app restarts and does not require a re-port.
 - Native resolution remains the default and a reliable fallback.
 - The renderer scales only compatible scene targets, not every texture indiscriminately.
