@@ -1040,6 +1040,87 @@ def ver(d):
     except Exception: return -1
 
 
+def configure_graphics_settings(raw_path, sr, sharpness, allowed_roots=None):
+    """Save SGSR presentation defaults in a validated Tomodachi data pack."""
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        raise ValueError('Choose the Tomodachi data-pack folder first.')
+    if not isinstance(sr, bool):
+        raise ValueError('The SGSR setting must be enabled or disabled.')
+    if isinstance(sharpness, bool) or not isinstance(sharpness, int) or sharpness not in (0, 25, 50, 75, 100):
+        raise ValueError('Sharpness must be 0, 25, 50, 75 or 100.')
+
+    candidate = Path(norm_path(raw_path)).expanduser()
+    try:
+        data_dir = candidate.resolve(strict=True)
+    except OSError as error:
+        raise ValueError(f'The selected data-pack folder cannot be opened: {error}')
+    if not data_dir.is_dir():
+        raise ValueError('The selected path is not a folder.')
+
+    roots = allowed_roots
+    if roots is None:
+        roots = []
+        for raw_root in ('/sdcard', '/storage'):
+            try:
+                root = Path(raw_root).resolve(strict=True)
+                if root.is_dir() and root not in roots:
+                    roots.append(root)
+            except OSError:
+                pass
+    roots = [Path(root).resolve() for root in roots]
+    if not any(data_dir == root or root in data_dir.parents for root in roots):
+        raise ValueError('Choose a data-pack folder on shared device storage or an SD card.')
+
+    manifest = data_dir / 'nx2a-data.json'
+    if manifest.is_symlink() or not manifest.is_file():
+        raise ValueError('This folder is not a Tomodachi data pack: nx2a-data.json is missing.')
+    try:
+        metadata = json.loads(manifest.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as error:
+        raise ValueError(f'The data-pack manifest could not be read: {error}')
+    if not isinstance(metadata, dict) or metadata.get('package') != ANDROID_PACKAGE:
+        raise ValueError('This data pack does not belong to the supported Tomodachi Life Android package.')
+
+    settings_file = data_dir / 'settings.txt'
+    if settings_file.is_symlink() or (settings_file.exists() and not settings_file.is_file()):
+        raise ValueError('settings.txt is not a regular file. Refusing to replace it.')
+    if settings_file.exists() and settings_file.stat().st_size > 1024 * 1024:
+        raise ValueError('settings.txt is unexpectedly large. Refusing to rewrite it.')
+    try:
+        previous = settings_file.read_text(encoding='utf-8') if settings_file.exists() else ''
+    except (OSError, UnicodeError) as error:
+        raise ValueError(f'settings.txt could not be read: {error}')
+
+    rows = [line for line in previous.splitlines()
+            if not re.match(r'^\\s*(?:sr|sharpness)\\s*=', line)]
+    rows.extend((f'sr={1 if sr else 0}', f'sharpness={sharpness}'))
+    updated = '\\n'.join(rows).rstrip('\\n') + '\\n'
+    if updated == previous:
+        return {'ok': True, 'changed': False, 'message': 'Graphics preferences are already saved.',
+                'path': str(settings_file)}
+
+    temp_file = data_dir / '.settings.txt.nx2a.tmp'
+    if temp_file.is_symlink() or (temp_file.exists() and not temp_file.is_file()):
+        raise ValueError('A temporary settings file already exists and is not a regular file.')
+    if temp_file.exists():
+        temp_file.unlink()
+    mode = (settings_file.stat().st_mode & 0o777) if settings_file.exists() else 0o600
+    try:
+        with temp_file.open('x', encoding='utf-8', newline='\\n') as stream:
+            stream.write(updated)
+        os.chmod(temp_file, mode)
+        os.replace(temp_file, settings_file)
+    except OSError as error:
+        try:
+            temp_file.unlink()
+        except OSError:
+            pass
+        raise ValueError(f'Could not save graphics preferences: {error}')
+    return {'ok': True, 'changed': True,
+            'message': 'SGSR and sharpness defaults saved. Copy the updated data pack to the game to apply them.',
+            'path': str(settings_file)}
+
+
 def configure_renderer_diagnostics(raw_path, enabled, allowed_roots=None):
     """Safely add or remove Vulkan pass-map and NVN timestamp-caller diagnostics."""
     if not isinstance(raw_path, str) or not raw_path.strip():
@@ -1284,6 +1365,11 @@ class H(BaseHTTPRequestHandler):
                 return self.j({'started': False, 'error': str(error)}, 400)
             started = start_job(command, 'update', {'data_pack': pack_path, 'jobs': jobs})
             return self.j({'started': started, 'error': '' if started else 'Another task started first. Wait for it to finish, then try again.'})
+        if u.path == '/api/graphics/settings':
+            try:
+                return self.j(configure_graphics_settings(o.get('data'), o.get('sr'), o.get('sharpness')))
+            except (ValueError, OSError, RuntimeError) as error:
+                return self.j({'ok': False, 'error': str(error)}, 400)
         if u.path == '/api/renderer/diagnostics':
             try:
                 return self.j(configure_renderer_diagnostics(o.get('data'), o.get('enabled')))
