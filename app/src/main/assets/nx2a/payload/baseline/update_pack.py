@@ -200,6 +200,10 @@ def main(argv=None):
     if args.jobs < 1 or args.jobs > 8:
         raise ValueError("parallel jobs must be between 1 and 8")
 
+    repo = Path(os.environ.get("NX2A_REPO", Path.home() / "nx2android")).expanduser().resolve()
+    if str(repo) not in sys.path:
+        sys.path.insert(0, str(repo))
+
     from porter import config, datapack, toolchain
     from porter.paths import NXNATIVE, PY
     from porter.upstream import BuildError, PROG, game, nacp, nsp
