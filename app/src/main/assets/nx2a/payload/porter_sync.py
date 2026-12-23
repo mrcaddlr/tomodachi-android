@@ -131,8 +131,31 @@ def _install(sha, log, must_patch):
         size = _download(url, archive)
         log(f'porter archive downloaded ({size / (1024 * 1024):.1f} MiB); extracting')
         shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
-        with tarfile.open(archive, mode='r:gz') as t:
-            t.extractall(tmp, filter='data') if hasattr(tarfile, 'data_filter') else t.extractall(tmp)
+        # GNU tar's native gzip/decompression and extraction path is materially
+        # lighter than Python's tarfile loop on Android phones. Keep the
+        # hardened Python extractor as a compatibility fallback for minimal
+        # rootfs images where tar is absent or lacks the expected options.
+        native_tar = shutil.which('tar')
+        extracted = False
+        if native_tar:
+            try:
+                result = subprocess.run(
+                    [native_tar, '-xzf', str(archive), '-C', str(tmp),
+                     '--no-same-owner', '--no-same-permissions'],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                    text=True, timeout=300)
+                if result.returncode == 0:
+                    extracted = True
+                else:
+                    detail = (result.stderr or '').strip().splitlines()
+                    log('native tar extraction unavailable; using Python fallback'
+                        + (': ' + detail[-1][:180] if detail else ''))
+            except (OSError, subprocess.SubprocessError) as error:
+                log(f'native tar extraction unavailable ({error}); using Python fallback')
+        if not extracted:
+            shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
+            with tarfile.open(archive, mode='r:gz') as t:
+                t.extractall(tmp, filter='data') if hasattr(tarfile, 'data_filter') else t.extractall(tmp)
         kids = list(tmp.iterdir())
         src = kids[0] if len(kids) == 1 and kids[0].is_dir() else tmp
         bad = missing(src)
