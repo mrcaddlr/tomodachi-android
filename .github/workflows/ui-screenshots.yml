@@ -14,6 +14,7 @@ jobs:
       - name: Build debug APK
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          yes | sdkmanager "platforms;android-37.0"
           gradle --no-daemon assembleDebug
       - name: Capture screenshots
         uses: reactivecircus/android-emulator-runner@v2
