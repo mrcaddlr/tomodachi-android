@@ -574,17 +574,51 @@ public class ProotService extends Service {
             releaseWakeLock();
             show("The GUI stopped. Open Tomodachi Android for details.", -1);
         }, "nx2a-pump").start();
+        int listeningButUnauthenticated = 0;
         for (int i = 0; i < 600; i++) {
             if (!p.isAlive()) throw new IOException("the GUI process stopped (exit " + p.exitValue() + ")");
             try (Socket s = new Socket()) {
                 s.connect(new InetSocketAddress("127.0.0.1", PORT), 300);
-                ready = true;
-                return;
+                if (isAuthenticatedApiReady()) {
+                    ready = true;
+                    return;
+                }
+                listeningButUnauthenticated++;
+                if (listeningButUnauthenticated >= 8) {
+                    throw new IOException("A local porter service is already using port " + PORT
+                            + " but does not recognize this app session. Force-stop Tomodachi Android once, then reopen it.");
+                }
             } catch (IOException e) {
-                Thread.sleep(500);
+                if (e.getMessage() != null && e.getMessage().startsWith("A local porter service")) throw e;
             }
+            Thread.sleep(500);
         }
         throw new IOException("the GUI did not start in time");
+    }
+
+    /** Do not show the workspace until the server accepts the same persisted session token as the Android UI. */
+    private boolean isAuthenticatedApiReady() {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection)new URL("http://127.0.0.1:" + PORT + "/api/status").openConnection();
+            connection.setConnectTimeout(1000);
+            connection.setReadTimeout(1000);
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Cookie", "nx2a=" + token);
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return false;
+            StringBuilder body = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    connection.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) body.append(line);
+            }
+            JSONObject status = new JSONObject(body.toString());
+            return status.has("version") && status.has("porter");
+        } catch (Exception ignored) {
+            return false;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
     }
 
     private void copyAssets(String path, File dst) throws IOException {
