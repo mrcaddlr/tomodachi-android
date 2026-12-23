@@ -1010,19 +1010,24 @@ def profile_vulkan_driver(info):
 
 def auto_driver_for_game(info):
     if not isinstance(info, dict):
-        return {'driver': '', 'reason': 'No game profile data; use Android system Vulkan.'}
+        return {'driver': '', 'auto_install_turnip': False,
+                'reason': 'No inspected game profile. Android system Vulkan remains the safe default.'}
     device = device_graphics_info()
-    profile_driver = profile_vulkan_driver(info)
     configured = str(cfg().get('turnip') or '').strip()
     installed = Path(configured).is_file() if configured else False
-    if profile_driver == 'turnip':
-        return {'driver': '', 'reason': 'The game profile requests Turnip. The porter will use the saved Turnip default if installed.'}
     title_id = str(info.get('title_id') or '').upper()
-    if title_id == '010051F0207B2000' and device.get('family') == 'Adreno 7xx':
+    family = device.get('family')
+    # The current verified community catalogue covers Adreno 6xx/7xx. Do not
+    # guess compatibility for Adreno 8xx or non-Adreno GPUs.
+    supported_adreno = family in ('Adreno 6xx', 'Adreno 7xx')
+    if title_id == '010051F0207B2000' and supported_adreno:
         if installed:
-            return {'driver': configured, 'reason': 'Known Adreno compute-pipeline crash in the supplied log. Use the installed Turnip driver for this game.'}
-        return {'driver': '', 'reason': 'Known Adreno compute-pipeline crash in the supplied log. Install a compatible Turnip driver to apply the alternate-driver workaround; otherwise Android system Vulkan is used.'}
-    return {'driver': '', 'reason': 'No verified game-specific override exists. Keep the game profile default and Android system Vulkan.'}
+            return {'driver': configured, 'auto_install_turnip': False,
+                    'reason': f'{family} detected. The verified Turnip driver is selected automatically for Tomodachi Life.'}
+        return {'driver': '', 'auto_install_turnip': True,
+                'reason': f'{family} detected. Tomodachi Android will install a checksum-verified Turnip build before porting, then use Android system Vulkan if no compatible build is available.'}
+    return {'driver': '', 'auto_install_turnip': False,
+            'reason': 'This GPU is outside the verified Turnip range. Keep Android system Vulkan.'}
 
 
 def driver_inventory():
