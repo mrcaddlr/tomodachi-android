@@ -331,7 +331,10 @@ final class NativeUi {
             pageTitle.setText("Build");
             pageSubtitle.setText("Prepare and build your Tomodachi Life port.");
         }
-        if (advancedButton != null) advancedButton.setText(("port".equals(id) || "activity".equals(id)) ? "Advanced" : "Build");
+        if (advancedButton != null) {
+            advancedButton.setText(("port".equals(id) || "activity".equals(id)) ? "Advanced" : "Build");
+            advancedButton.setVisibility("setup".equals(id) && !setupComplete ? View.GONE : View.VISIBLE);
+        }
     }
 
     private void buildSetup() {
@@ -656,7 +659,7 @@ final class NativeUi {
     }
 
     /** Selected value control: quiet grouped surface, clear label, and a simple disclosure mark. */
-    private ArrayAdapter<String> appleMenuAdapter(java.util.List<String> values) {
+    private ArrayAdapter<String> islandMenuAdapter(java.util.List<String> values) {
         return new ArrayAdapter<String>(activity, android.R.layout.simple_spinner_item, values) {
             @Override public View getView(int position, View convertView, ViewGroup parent) {
                 LinearLayout control = new LinearLayout(activity);
@@ -761,13 +764,16 @@ final class NativeUi {
         else if (count == 4) selected = 1;
         else if (count == 2) selected = 2;
         else { choices.add("Custom · " + count + " tasks"); selected = 3; }
-        buildSpeedSpinner.setAdapter(appleMenuAdapter(choices));
+        buildSpeedSpinner.setAdapter(islandMenuAdapter(choices));
         buildSpeedSpinner.setSelection(selected);
         updateBuildSpeedHint(selected, count);
         buildSpeedSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
                 int jobsCount = position == 0 ? 3 : position == 1 ? 4 : position == 2 ? 2 : countFromJobs();
-                if (position < 3) jobs.setText(String.valueOf(jobsCount));
+                if (position < 3) {
+                    jobs.setText(String.valueOf(jobsCount));
+                    preferences.edit().putString("default_jobs", String.valueOf(jobsCount)).apply();
+                }
                 updateBuildSpeedHint(position, jobsCount);
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
@@ -900,7 +906,7 @@ final class NativeUi {
         addTop(automatic, text("Recommended. Tomodachi Android chooses the safest compatible driver for this game. It can install a verified Turnip build when your Adreno GPU supports it, then only activates it for profiles that need it.", 13, MUTED, false), 6);
         driverModeSpinner = new IslandMenuSpinner(activity);
         driverModeSpinner.setMenuTitle("Driver preference");
-        driverModeSpinner.setAdapter(appleMenuAdapter(java.util.Arrays.asList(
+        driverModeSpinner.setAdapter(islandMenuAdapter(java.util.Arrays.asList(
                 "Auto · recommended", "Android system Vulkan", "Mesa Turnip", "Custom library")));
         addTop(automatic, text("Driver preference", 13, TEXT, true), 10);
         addTop(automatic, driverModeSpinner, 6);
@@ -1244,7 +1250,7 @@ final class NativeUi {
                 labels.add(item.optString("name", "Vulkan driver") + ("turnip".equals(item.optString("kind")) ? " · Turnip" : " · custom"));
             }
             if (labels.isEmpty()) { labels.add("No extra driver installed · using system/profile"); paths.add(""); }
-            installedDriverSpinner.setAdapter(appleMenuAdapter(labels));
+            installedDriverSpinner.setAdapter(islandMenuAdapter(labels));
             installedDriverSpinner.setTag(paths);
             String preferred = activity.getSharedPreferences("native_driver_profiles", Activity.MODE_PRIVATE)
                     .getString(driverProfileKey() + ":path", "");
@@ -1283,7 +1289,7 @@ final class NativeUi {
                         String.format(java.util.Locale.ROOT, "%.1f MB", item.optLong("size", 0) / 1048576.0));
             }
             if (labels.isEmpty()) labels.add(catalog.optString("error", "No catalogue entries available"));
-            catalogDriverSpinner.setAdapter(appleMenuAdapter(labels));
+            catalogDriverSpinner.setAdapter(islandMenuAdapter(labels));
             if (driverStatus != null) {
                 String support = catalog.optString("support", "External Turnip support is limited to supported Adreno GPUs.");
                 JSONObject device = catalog.optJSONObject("device");
@@ -1775,7 +1781,7 @@ final class NativeUi {
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout g = sectionGroup(body, "Appearance");
-        addItem(g, rowText("Theme", "System follows your device appearance. Light and Dark keep the app in the selected mode."));
+        addItem(g, rowText("Theme", "Use your phone’s appearance, or choose a light or dark island theme."));
         addChoiceRow(g, " ", new String[]{"System", "Light", "Dark"}, new String[]{"system", "light", "dark"}, themeMode, value -> {
             themeMode = value; savePreference("theme", value); applyAppearance();
             dialog.dismiss(); showSettings();
@@ -1792,20 +1798,8 @@ final class NativeUi {
             hapticsEnabled = value; savePreference("haptics", value);
         });
 
-        g = sectionGroup(body, "Environment");
-        addItem(g, rowText("Build environment", "Review dependencies, update the porter, manage storage, and edit game paths."));
-        Button environment = pill("Open environment setup", false);
-        addItem(g, environment);
-        addItem(g, text("Opens dependency checks, tool installation, porter updates, and storage maintenance.", 12, MUTED, false));
-        environment.setOnClickListener(v -> { dialog.dismiss(); showPage("setup"); });
-
         g = sectionGroup(body, "Porting defaults");
-        addItem(g, rowText("Parallel jobs", "How many compile tasks can run at once. Higher values may finish faster but use more RAM. Used for each new port."));
-        EditText defaultJobs = field("Parallel jobs");
-        defaultJobs.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        defaultJobs.setText(preferences.getString("default_jobs", "3"));
-        addItem(g, defaultJobs);
-        addItem(g, rowText("Default output folder", "Where completed APKs are saved by default. Leave empty to use the app's standard output location."));
+        addItem(g, rowText("Default output folder", "Where completed APKs are saved. You can choose a different folder for an individual build in Advanced."));
         defaultOutputPath = field("Default output folder (optional)");
         defaultOutputPath.setText(preferences.getString("default_output", ""));
         addItem(g, defaultOutputPath);
@@ -1819,16 +1813,11 @@ final class NativeUi {
         addItem(g, saveDefaults);
         addItem(g, text("Applies the selected defaults to future ports. Existing exports are not changed.", 12, MUTED, false));
         saveDefaults.setOnClickListener(v -> {
-            try {
-                int count = Integer.parseInt(defaultJobs.getText().toString().trim());
-                if (count < 1 || count > 8) { toast("Parallel jobs must be between 1 and 8"); return; }
-                savePreference("default_jobs", String.valueOf(count));
-            } catch (Exception e) { toast("Enter a valid parallel job count"); return; }
             savePreference("default_output", defaultOutputPath.getText().toString().trim());
             // Drafts on the Port tab would otherwise keep overriding these new defaults.
             activity.getSharedPreferences("native_port_draft", Activity.MODE_PRIVATE).edit()
                     .remove("jobs").remove("port_output").apply();
-            toast("Porting defaults saved");
+            toast("Default save location and build options saved");
         });
 
         g = sectionGroup(body, "Services");
@@ -1844,7 +1833,7 @@ final class NativeUi {
         open.setOnClickListener(v -> activity.openShizuku());
 
         g = sectionGroup(body, "App");
-        addItem(g, rowText("Tomodachi Android", "Native Android interface · Local porter service"));
+        addItem(g, rowText("Tomodachi Android", "Your island-themed companion for preparing and building the Android game."));
         Button reset = destructive("Reset appearance settings");
         addItem(g, reset);
         addItem(g, text("Restores the theme, spacing, motion, transparency, and haptic preferences to their defaults.", 12, MUTED, false));
