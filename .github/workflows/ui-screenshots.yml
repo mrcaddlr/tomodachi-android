@@ -26,7 +26,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.3.1' }
       - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon -PAPP_ABIS=x86_64 assembleDebug
       - name: Capture screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
