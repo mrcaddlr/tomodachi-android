@@ -19,19 +19,37 @@ from pathlib import Path
 
 def hardlink_or_copy(src: Path, dst: Path):
     dst.parent.mkdir(parents=True, exist_ok=True)
+    # Never let copy2 follow a pre-existing symlink in the destination tree.
+    if dst.is_symlink():
+        dst.unlink()
+    elif dst.is_dir():
+        shutil.rmtree(dst)
     try:
         os.link(src, dst)
     except OSError:
         shutil.copy2(src, dst)
 
 
-def copy_tree_linked(src: Path, dst: Path):
+def copy_tree_linked(src: Path, dst: Path, merge: bool = False):
+    """Hardlink a tree, optionally merging source files over an existing tree.
+
+    Merge mode preserves destination-only files while letting official update files
+    replace collisions. File/directory type conflicts are resolved in favour of the
+    source tree, and destination symlinks are removed before writes.
+    """
     dst.mkdir(parents=True, exist_ok=True)
     for root, dirs, files in os.walk(src):
         rel = Path(root).relative_to(src)
-        (dst / rel).mkdir(parents=True, exist_ok=True)
+        target_dir = dst / rel
+        if target_dir.is_symlink() or (target_dir.exists() and not target_dir.is_dir()):
+            remove(target_dir)
+        target_dir.mkdir(parents=True, exist_ok=True)
         for name in files:
-            hardlink_or_copy(Path(root) / name, dst / rel / name)
+            source_file = Path(root) / name
+            target_file = target_dir / name
+            if merge and (target_file.is_symlink() or target_file.is_dir()):
+                remove(target_file)
+            hardlink_or_copy(source_file, target_file)
 
 
 def remove(path: Path):
@@ -268,7 +286,7 @@ def main(argv=None):
         # Merge the updated game files over the existing RomFS instead of
         # replacing the whole directory. This keeps user-added files that do
         # not collide with files changed by the official update.
-        copy_tree_linked(extracted / "RomFS", stage / "RomFS")
+        copy_tree_linked(extracted / "RomFS", stage / "RomFS", merge=True)
         remove(stage / "mods")
         copy_tree_linked(patched, stage / "mods")
         baseline = stage / "baseline"
