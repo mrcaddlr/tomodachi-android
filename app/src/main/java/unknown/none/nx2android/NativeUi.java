@@ -848,7 +848,7 @@ final class NativeUi {
 
         LinearLayout update = card();
         update.addView(text("Update an existing game", 17, TEXT, true));
-        addTop(update, text("If your data pack has an update baseline, you only need the new update NSP and that existing pack. The original base-game dump is not needed again. Older packs need one fresh full port to create the baseline.", 13, MUTED, false), 5);
+        addTop(update, text("If your data pack has an update baseline, you only need the new update NSP and that existing pack. The original base-game dump is not needed again. Older packs need a fresh full port where the game layout supports baseline capture.", 13, MUTED, false), 5);
         updateDataFolder = field("Choose your existing data-pack folder");
         updateDataFolder.setFocusable(false);
         updateDataFolder.setFocusableInTouchMode(false);
