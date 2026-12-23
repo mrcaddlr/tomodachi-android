@@ -1,5 +1,6 @@
 """Regression tests for the bundled payload."""
 import importlib.util
+import json
 import os
 import shutil
 import signal
@@ -62,7 +63,7 @@ class UpdatePackRequestTests(unittest.TestCase):
         (self.pack / "baseline").mkdir()
         (self.pack / "mods" / "main").write_bytes(b"main")
         (self.pack / "baseline" / "metadata.bin").write_bytes(b"metadata")
-        (self.pack / "baseline" / "nca_header.bin").write_bytes(b"\\x00" * 0xC00)
+        (self.pack / "baseline" / "nca_header.bin").write_bytes(b"\x00" * 0xC00)
         (self.pack / "baseline" / "extents.json").write_text(
             json.dumps({"format": 2, "rawSize": 1, "nca": {"titleId": "010051F0207B2000"}}),
             encoding="utf-8",
@@ -106,7 +107,7 @@ class UpdatePackRequestTests(unittest.TestCase):
         self.assertNotIn(str(self.root / "untrusted-keys-from-request"), command)
 
     def test_legacy_pack_requires_one_full_rebuild_for_a_baseline(self):
-        (self.pack / "baseline").rmdir()
+        shutil.rmtree(self.pack / "baseline")
         with self.assertRaisesRegex(ValueError, "Re-port the base game once"):
             self.server.build_update_pack_args(
                 {"data_pack": str(self.pack), "update": str(self.update)},
