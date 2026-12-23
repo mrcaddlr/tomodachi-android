@@ -99,6 +99,28 @@ class UpdatePackRecoveryTests(unittest.TestCase):
         self.assertFalse(self.backup.exists())
         self.assertFalse(self.stage.exists())
 
+    def test_saved_code_patch_path_must_stay_inside_the_data_pack(self):
+        self.make_pack(self.pack)
+        patch = self.pack / "patches" / "main.patch"
+        patch.parent.mkdir()
+        patch.write_bytes(b"patch")
+        self.assertEqual(UPDATE.safe_pack_path(self.pack, "patches/main.patch"), patch.resolve())
+        with self.assertRaises(ValueError):
+            UPDATE.safe_pack_path(self.pack, "../outside.patch")
+        with self.assertRaises(ValueError):
+            UPDATE.safe_pack_path(self.pack, str((self.root / "outside.patch").resolve()))
+
+    def test_saved_code_patch_symlink_cannot_escape_the_data_pack(self):
+        self.make_pack(self.pack)
+        outside = self.root / "outside.patch"
+        outside.write_bytes(b"outside")
+        patches = self.pack / "patches"
+        patches.mkdir()
+        (patches / "escape.patch").symlink_to(outside)
+        with self.assertRaises(ValueError):
+            UPDATE.safe_pack_path(self.pack, "patches/escape.patch")
+
+
     def test_unrecognized_primary_and_backup_are_preserved(self):
         self.pack.mkdir()
         self.backup.mkdir()
