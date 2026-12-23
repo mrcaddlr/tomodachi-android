@@ -67,7 +67,8 @@ final class NativeUi {
     private Button settingsButton;
     private final Runnable doctorPoll = this::refreshDoctor;
     private EditText folder, appName, packageName, jobs, vulkan, output, keys, portOutput, defaultOutputPath, rendererDataFolder;
-    private IslandMenuSpinner driverModeSpinner, installedDriverSpinner, catalogDriverSpinner;
+    private IslandMenuSpinner driverModeSpinner, installedDriverSpinner, catalogDriverSpinner, buildSpeedSpinner;
+    private TextView buildSpeedHint;
     private TextView driverStatus, driverDeviceInfo, rendererDiagStatus;
     private JSONArray driverCatalogAssets = new JSONArray();
     private String driverProfileLoadedFor = "";
@@ -178,7 +179,7 @@ final class NativeUi {
 
         LinearLayout top = new LinearLayout(activity);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        brandView = text("Tomodachi Life", 17, TEXT, true);
+        brandView = text("Tomodachi Android", 17, TEXT, true);
         brandView.setLetterSpacing(-.02f);
         top.addView(brandView, new LinearLayout.LayoutParams(0, -2, 1));
         settingsButton = new Button(activity);
@@ -259,18 +260,18 @@ final class NativeUi {
         FrameLayout.LayoutParams contentLp = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER);
         splash.addView(content, contentLp);
 
-        TextView mark = text("tl", 42, Color.WHITE, true);
+        TextView mark = text("TL", 42, Color.WHITE, true);
         mark.setGravity(Gravity.CENTER);
         mark.setBackground(round(BLUE, 24, 0, 0));
         LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(dp(88), dp(88));
         content.addView(mark, markLp);
 
-        TextView name = text("Tomodachi Life", 24, TEXT, true);
+        TextView name = text("Tomodachi Android", 24, TEXT, true);
         name.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-2, -2);
         nameLp.topMargin = dp(19);
         content.addView(name, nameLp);
-        TextView caption = text("TOMODACHI LIFE · ANDROID PORT", 11, MUTED, true);
+        TextView caption = text("YOUR LITTLE ISLAND WORKSHOP", 11, MUTED, true);
         caption.setLetterSpacing(.13f);
         caption.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams captionLp = new LinearLayout.LayoutParams(-2, -2);
@@ -510,10 +511,22 @@ final class NativeUi {
     }
 
     private void buildPort() {
+        LinearLayout hero = card();
+        IslandIllustration island = new IslandIllustration(activity);
+        island.setContentDescription("A cheerful island with a little house, palm tree, sun and blue sea.");
+        hero.addView(island, new LinearLayout.LayoutParams(-1, dp(132)));
+        addTop(hero, text("Your island starts here", 22, TEXT, true), 12);
+        addTop(hero, text("Choose your game files. We’ll take care of the complicated building bits.", 14, MUTED, false), 5);
+        pageHost.addView(hero);
+
         LinearLayout source = card();
         source.addView(text("Your Tomodachi Life game", 19, TEXT, true));
         source.addView(text("Choose the folder with your game and update. We’ll check that it’s the right one before building.", 14, MUTED, false));
-        folder = field("Tap Browse and choose your game folder");
+        folder = field("No game folder selected yet");
+        folder.setFocusable(false);
+        folder.setFocusableInTouchMode(false);
+        folder.setCursorVisible(false);
+        folder.setContentDescription("Selected Tomodachi Life game folder. Use Choose game folder to change it.");
         addTop(source, folder, 12);
         Button browse = primary("Choose game folder");
         addAction(source, browse, "Pick the folder that contains your game files.", 8);
@@ -532,11 +545,16 @@ final class NativeUi {
 
         LinearLayout buildSpeed = card();
         buildSpeed.addView(text("Build speed", 17, TEXT, true));
-        addTop(buildSpeed, text("Choose how many tasks can run together. 3 is a good starting point for most phones.", 13, MUTED, false), 5);
-        jobs = field("3 is recommended");
+        addTop(buildSpeed, text("Not sure? Balanced is the best choice for most phones.", 13, MUTED, false), 5);
+        jobs = field("Build task count");
         jobs.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         jobs.setText(preferences.getString("default_jobs", "3"));
-        addTop(buildSpeed, jobs, 8);
+        jobs.setVisibility(View.GONE);
+        buildSpeedSpinner = new IslandMenuSpinner(activity);
+        buildSpeedSpinner.setMenuTitle("Choose build speed");
+        addTop(buildSpeed, buildSpeedSpinner, 8);
+        buildSpeedHint = text("Balanced speed · recommended", 12, MUTED, false);
+        addTop(buildSpeed, buildSpeedHint, 6);
         pageHost.addView(buildSpeed);
 
         replaceSigner = check("Replace APK signer when needed");
@@ -551,6 +569,7 @@ final class NativeUi {
         pageHost.addView(action);
         buildActivity();
         restoreDraft();
+        configureBuildSpeedPicker();
         selectedGameFolder = folder == null ? selectedGameFolder : folder.getText().toString().trim();
         applyGameDriverProfile();
     }
@@ -653,6 +672,119 @@ final class NativeUi {
                 return control;
             }
         };
+    }
+
+    /** A small, original island scene that gives the Build screen its Tomodachi-inspired identity. */
+    private final class IslandIllustration extends View {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+
+        IslandIllustration(Activity context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+
+        private void fill(int color) {
+            p.setColor(color); p.setStyle(android.graphics.Paint.Style.FILL); p.setShader(null);
+        }
+
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            canvas.save();
+            canvas.scale(getWidth() / 360f, getHeight() / 150f);
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setShader(new android.graphics.LinearGradient(0, 0, 0, 150,
+                    0xFFFFE6B7, 0xFFBCE9E2, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, 360, 150, p);
+            p.setShader(null);
+
+            fill(0xFFFFC96E); canvas.drawCircle(285, 35, 20, p);
+            fill(0xFFFFFEF2);
+            canvas.drawCircle(58, 35, 13, p); canvas.drawCircle(73, 30, 17, p);
+            canvas.drawCircle(91, 36, 12, p); canvas.drawRoundRect(48, 34, 101, 48, 8, 8, p);
+            canvas.drawCircle(205, 27, 9, p); canvas.drawCircle(217, 23, 13, p);
+            canvas.drawCircle(230, 28, 9, p); canvas.drawRoundRect(198, 28, 236, 39, 7, 7, p);
+
+            fill(0xFF6CC9CF); canvas.drawRect(0, 82, 360, 150, p);
+            p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(2.4f);
+            p.setStrokeCap(android.graphics.Paint.Cap.ROUND); p.setColor(0xFFB8F0E5);
+            for (int i = 0; i < 4; i++) {
+                float y = 99 + i * 13;
+                path.reset(); path.moveTo(12 + i * 24, y);
+                path.cubicTo(28 + i * 24, y - 6, 42 + i * 24, y + 6, 58 + i * 24, y);
+                canvas.drawPath(path, p);
+            }
+            p.setStyle(android.graphics.Paint.Style.FILL);
+
+            fill(0xFF75B985);
+            path.reset(); path.moveTo(20, 118); path.cubicTo(55, 87, 101, 81, 145, 93);
+            path.cubicTo(194, 67, 261, 76, 340, 119); path.lineTo(340, 150);
+            path.lineTo(20, 150); path.close(); canvas.drawPath(path, p);
+            fill(0xFF4F927A);
+            path.reset(); path.moveTo(35, 127); path.cubicTo(93, 104, 147, 111, 193, 127);
+            path.cubicTo(242, 107, 292, 111, 330, 130); path.lineTo(330, 150);
+            path.lineTo(35, 150); path.close(); canvas.drawPath(path, p);
+
+            fill(0xFFFFF4D8); canvas.drawRoundRect(143, 76, 205, 123, 5, 5, p);
+            fill(0xFFEA8C75);
+            path.reset(); path.moveTo(135, 80); path.lineTo(174, 51); path.lineTo(213, 80); path.close();
+            canvas.drawPath(path, p);
+            fill(0xFF6B7770); canvas.drawRect(168, 96, 182, 123, p);
+            fill(0xFF9CD9D3);
+            canvas.drawRoundRect(151, 88, 164, 101, 2, 2, p);
+            canvas.drawRoundRect(185, 88, 198, 101, 2, 2, p);
+
+            fill(0xFF9B7756);
+            path.reset(); path.moveTo(270, 117); path.quadTo(278, 91, 274, 69);
+            path.lineTo(281, 69); path.quadTo(287, 96, 280, 120); path.close(); canvas.drawPath(path, p);
+            fill(0xFF4E9B78);
+            for (int i = 0; i < 5; i++) {
+                float angle = (float)(-Math.PI + i * Math.PI / 4);
+                path.reset(); path.moveTo(278, 70);
+                path.quadTo(278 + (float)Math.cos(angle) * 27, 70 + (float)Math.sin(angle) * 20,
+                        278 + (float)Math.cos(angle) * 39, 70 + (float)Math.sin(angle) * 9);
+                path.quadTo(278 + (float)Math.cos(angle) * 15, 70 + (float)Math.sin(angle) * 5, 278, 70);
+                canvas.drawPath(path, p);
+            }
+            canvas.restore();
+        }
+    }
+
+    private void configureBuildSpeedPicker() {
+        if (buildSpeedSpinner == null || jobs == null) return;
+        String current = jobs.getText().toString().trim();
+        int count = 3;
+        try { count = Integer.parseInt(current); } catch (Exception ignored) { }
+        java.util.ArrayList<String> choices = new java.util.ArrayList<>();
+        choices.add("Balanced · recommended");
+        choices.add("Faster · uses more memory");
+        choices.add("Low memory · slower");
+        int selected;
+        if (count == 3) selected = 0;
+        else if (count == 4) selected = 1;
+        else if (count == 2) selected = 2;
+        else { choices.add("Custom · " + count + " tasks"); selected = 3; }
+        buildSpeedSpinner.setAdapter(appleMenuAdapter(choices));
+        buildSpeedSpinner.setSelection(selected);
+        updateBuildSpeedHint(selected, count);
+        buildSpeedSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                int jobsCount = position == 0 ? 3 : position == 1 ? 4 : position == 2 ? 2 : countFromJobs();
+                if (position < 3) jobs.setText(String.valueOf(jobsCount));
+                updateBuildSpeedHint(position, jobsCount);
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+    }
+
+    private int countFromJobs() {
+        try { return Integer.parseInt(jobs.getText().toString().trim()); }
+        catch (Exception ignored) { return 3; }
+    }
+
+    private void updateBuildSpeedHint(int position, int count) {
+        if (buildSpeedHint == null) return;
+        if (position == 0) buildSpeedHint.setText("Balanced speed · recommended");
+        else if (position == 1) buildSpeedHint.setText("Faster builds · uses more memory");
+        else if (position == 2) buildSpeedHint.setText("Lower memory use · may take longer");
+        else buildSpeedHint.setText("Custom speed · " + count + " tasks");
     }
 
     private void configureRendererCapture(boolean enabled) {
@@ -1536,7 +1668,8 @@ final class NativeUi {
         }
         if (buildStage == null) return;
         String kind = r.optString("kind", "");
-        // The active-task card is transient: completed/failed history stays in Build output, not here.\n        if (currentTaskCard != null) currentTaskCard.setVisibility(running ? View.VISIBLE : View.GONE);
+        // The active-task card is transient: completed/failed history stays in Build output.
+        if (currentTaskCard != null) currentTaskCard.setVisibility(running ? View.VISIBLE : View.GONE);
         if (!running) {
             int code = r.optInt("code", 0);
             buildStage.setText(kind.isEmpty() ? "No recent task" : (code == 0
