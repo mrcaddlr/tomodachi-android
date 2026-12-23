@@ -46,6 +46,7 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertNotIn("LiquidGlass", self.ui)
         self.assertNotIn("liquidglass", self.gradle.lower())
         self.assertNotIn("addNav(", self.ui)
+        self.assertNotIn("updateNav", self.ui)
         self.assertNotIn("dock", self.ui.lower())
 
     def test_settings_are_not_a_second_advanced_tools_page(self):
