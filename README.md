@@ -52,7 +52,7 @@ The visual direction is a Tomodachi Life-inspired island theme: a bright sky-blu
 - Reuses unchanged internal staging links, caches successful porter patch validation for the exact payload/revision pair, and retains incremental extraction and translator caches.
 - Adapts parallel porter task counts to the device's CPU and memory budget.
 - Inspects the selected game and rejects anything other than the supported Tomodachi Life title ID and update profile.
-- Automatically installs and selects a checksum-verified Turnip driver on supported Adreno 6xx/7xx GPUs; other GPUs keep Android's vendor Vulkan driver.
+- Detects the actual Android GPU renderer and automatically installs and selects a checksum-verified Turnip driver on supported Adreno 6xx/7xx GPUs; other GPUs keep Android's vendor Vulkan driver. Adreno 8xx Turnip remains opt-in because current builds are beta and are not a safe default for Switch rendering.
 - Applies and validates the project's Tomodachi compatibility patches.
 - Builds the Android game APK and its separate data pack.
 - Includes Android installation and data-transfer helpers using wireless debugging / Shizuku.
