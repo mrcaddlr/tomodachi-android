@@ -116,7 +116,7 @@ After a full port creates an update baseline, later updates do not need the orig
 4. Start **Update game data**. Tomodachi Android uses the configured `prod.keys` and updates the existing pack transactionally.
 5. Return to Build and use **Move game files into the game** to transfer the updated pack.
 
-A data pack created by an older version without a baseline needs one fresh full port first. The update process preserves the existing pack if an update is interrupted and restores the previous copy on the next attempt. It merges official update files into RomFS, preserving non-colliding user-added files while replacing files supplied by the official update.
+A data pack created by an older version without a baseline needs one fresh full port first, where the game layout supports baseline capture. The update process preserves the existing pack if an update is interrupted and restores the previous copy on the next attempt. It merges official update files into RomFS, preserving non-colliding user-added files while replacing files supplied by the official update.
 
 ## Graphics and upscaling
 
