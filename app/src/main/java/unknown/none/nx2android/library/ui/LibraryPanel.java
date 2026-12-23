@@ -31,10 +31,10 @@ import unknown.none.nx2android.library.android.GameActions;
 
 /**
  * Library screen: saved and installed games, install/launch, export, remove.
- * Not compile-verified in this environment (no Android SDK). Hook it into the dock as a tab.
+ * Kept as a standalone optional component; it is not attached to the simplified Build/Advanced navigation.
  */
 public final class LibraryPanel {
-    /** The host supplies the porter's output folder and a way to go to the Port tab. */
+    /** The host supplies the output folder and a callback back to the build workflow. */
     public interface Host {
         File outputDir();
         void openPort();
@@ -113,7 +113,7 @@ public final class LibraryPanel {
         refresh(outputDir, null);
     }
 
-    /** Scan both the user's Port-tab output folder and the porter's configured output folder. */
+    /** Scan both the user's Build output folder and the porter's configured output folder. */
     public void refresh(File outputDir, File secondaryOutputDir) {
         final int generation = refreshGeneration.incrementAndGet();
         new Thread(() -> {
