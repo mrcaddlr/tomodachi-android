@@ -77,9 +77,9 @@ final class NativeUi {
     private TextView brandView;
     private Button settingsButton;
     private final Runnable doctorPoll = this::refreshDoctor;
-    private EditText folder, appName, packageName, jobs, vulkan, output, keys, portOutput, defaultOutputPath;
+    private EditText folder, appName, packageName, jobs, vulkan, output, keys, portOutput, defaultOutputPath, rendererDataFolder;
     private AppleMenuSpinner driverModeSpinner, installedDriverSpinner, catalogDriverSpinner;
-    private TextView driverStatus, driverDeviceInfo;
+    private TextView driverStatus, driverDeviceInfo, rendererDiagStatus;
     private JSONArray driverCatalogAssets = new JSONArray();
     private String driverProfileLoadedFor = "";
     private String selectedGameFolder = "";
@@ -571,7 +571,7 @@ final class NativeUi {
             pageSubtitle.setText("Connect your phone and manage game data transfers.");
         } else if ("drivers".equals(id)) {
             pageTitle.setText("Graphics");
-            pageSubtitle.setText("Find, install, and manage compatible Vulkan drivers.");
+            pageSubtitle.setText("Inspect renderer behaviour and manage compatible Vulkan drivers.");
         } else {
             pageTitle.setText("Builds");
             pageSubtitle.setText("Track progress, inspect logs, and manage finished exports.");
@@ -940,6 +940,34 @@ final class NativeUi {
         };
     }
 
+    private void configureRendererCapture(boolean enabled) {
+        String path = rendererDataFolder == null ? "" : rendererDataFolder.getText().toString().trim();
+        if (path.isEmpty()) {
+            toast("Choose the Tomodachi data-pack folder first.");
+            return;
+        }
+        preferences.edit().putString("renderer_data_folder", path).apply();
+        if (!ProotService.ready) {
+            toast("Open Setup and wait for the local service to become ready.");
+            return;
+        }
+        try {
+            JSONObject body = new JSONObject();
+            body.put("data", path);
+            body.put("enabled", enabled);
+            if (rendererDiagStatus != null) rendererDiagStatus.setText("Updating the data pack…");
+            post("/api/renderer/diagnostics", body, result -> {
+                boolean ok = result.optBoolean("ok");
+                String message = result.optString(ok ? "message" : "error", ok ? "Renderer settings updated." : "Could not update renderer settings.");
+                if (rendererDiagStatus != null && "drivers".equals(page)) rendererDiagStatus.setText(message);
+                if (!ok) toast(message);
+                else toast(enabled ? "Render-pass capture prepared." : "Render-pass capture disabled.");
+            });
+        } catch (Exception error) {
+            toast("Could not prepare renderer capture: " + error.getMessage());
+        }
+    }
+
     private void buildDrivers() {
         LinearLayout intro = card();
         TextView eyebrow = text("DEVICE GRAPHICS", 11, BLUE, true);
@@ -951,6 +979,25 @@ final class NativeUi {
         driverDeviceInfo.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         addTop(intro, driverDeviceInfo, 12);
         pageHost.addView(intro);
+
+        LinearLayout diagnostics = card();
+        diagnostics.addView(text("Renderer diagnostics", 20, TEXT, true));
+        addTop(diagnostics, text("Capture the Vulkan render-pass map from the game. This records colour and depth attachment sizes, formats, and pass information in the game log. It does not change resolution or improve FPS.", 13, MUTED, false), 6);
+        rendererDataFolder = field("Tomodachi data-pack folder");
+        rendererDataFolder.setText(preferences.getString("renderer_data_folder", ""));
+        addTop(diagnostics, rendererDataFolder, 9);
+        Button browseRendererData = pill("Choose data-pack folder", false);
+        addTop(diagnostics, browseRendererData, 7);
+        browseRendererData.setOnClickListener(v -> activity.pickNativePath("renderer_data", true));
+        Button prepareRendererCapture = primary("Prepare one-frame capture");
+        addTop(diagnostics, prepareRendererCapture, 9);
+        prepareRendererCapture.setOnClickListener(v -> configureRendererCapture(true));
+        Button disableRendererCapture = pill("Disable capture", false);
+        addTop(diagnostics, disableRendererCapture, 7);
+        disableRendererCapture.setOnClickListener(v -> configureRendererCapture(false));
+        rendererDiagStatus = text("Choose the generated data-pack folder. The capture setting is written to env.txt and takes effect the next time the game starts.", 12, MUTED, false);
+        addTop(diagnostics, rendererDiagStatus, 8);
+        pageHost.addView(diagnostics);
 
         LinearLayout automatic = card();
         automatic.addView(text("Automatic driver", 20, TEXT, true));
@@ -1657,6 +1704,7 @@ final class NativeUi {
         else if ("port_output".equals(id) && portOutput != null) portOutput.setText(path);
         else if ("vulkan".equals(id) && vulkan != null) vulkan.setText(path);
         else if ("default_output".equals(id) && defaultOutputPath != null) defaultOutputPath.setText(path);
+        else if ("renderer_data".equals(id) && rendererDataFolder != null) { rendererDataFolder.setText(path); preferences.edit().putString("renderer_data_folder", path).apply(); }
     }
 
     void onDataTransfer(String message, boolean success) {
