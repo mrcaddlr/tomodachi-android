@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "app/src/main/java/unknown/none/nx2android/NativeUi.java"
 GRADLE = ROOT / "app/build.gradle"
 README = ROOT / "README.md"
+MAIN_ACTIVITY = ROOT / "app/src/main/java/unknown/none/nx2android/MainActivity.java"
 SCREENSHOTS = ROOT / ".github/workflows/ui-screenshots.yml"
 
 
@@ -15,6 +16,7 @@ class TomodachiUiContractTests(unittest.TestCase):
         cls.ui = UI.read_text(encoding="utf-8")
         cls.gradle = GRADLE.read_text(encoding="utf-8")
         cls.readme = README.read_text(encoding="utf-8")
+        cls.main_activity = MAIN_ACTIVITY.read_text(encoding="utf-8")
         cls.screenshots = SCREENSHOTS.read_text(encoding="utf-8")
 
     def test_primary_build_screen_contains_the_island_hero_and_simple_flow(self):
@@ -80,6 +82,8 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn("settings-light", self.screenshots)
         self.assertIn("build-dark", self.screenshots)
         self.assertNotIn("yes | sdkmanager", self.screenshots)
+        self.assertIn('"--ez", "ui_preview", "true"', self.screenshots)
+        self.assertIn("BuildConfig.DEBUG && getIntent().getBooleanExtra(\"ui_preview\", false)", self.main_activity)
 
     def test_documentation_matches_the_single_build_screen(self):
         self.assertIn("one main **Build** screen", self.readme)
