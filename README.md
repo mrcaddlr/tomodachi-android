@@ -55,7 +55,7 @@ Pushes to `main` run the regression checks and Android APK build. Successful bui
 The workflow checks:
 - Python and shell syntax in the bundled payload.
 - Existing Python payload regression tests.
-- Compatibility patches against the pinned porter revision and current upstream.
+- Compatibility patches against the exact pinned porter revision.
 - Java tar extraction and library tests.
 - The Android release APK build.
 
