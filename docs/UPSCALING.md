@@ -134,4 +134,8 @@ After collecting the log, use **Disable capture** in the Advanced → Graphics p
 
 ## Current status
 
-**Research only for Tomodachi Life.** The pinned upstream renderer has SGSR presentation plus selective dynamic-resolution support for particular engines/games. The app does not expose those controls, and no evidence yet confirms that Tomodachi Life has a compatible render-scale stub or timestamp-driven dynamic-resolution controller. A Tomodachi performance mode therefore remains unimplemented. The next engineering milestone is to capture this game's render-pass map and NVN timestamp consumers, then determine whether the existing engine-steering path applies or a new renderer-level target-scaling path is required.
+**SGSR configuration is integrated; internal-resolution scaling remains unimplemented for Tomodachi Life.** The Advanced → Graphics page now saves SGSR and sharpness defaults in the data pack's `settings.txt`, applies those defaults automatically to new ports, and can update an existing selected pack. The in-game pause menu remains available for later changes.
+
+The pinned Tomodachi Android profile currently sets only `DM_STEADY_REALTIME=1`; it does not declare `DM_RENDER_SCALE` or `DM_DYN_SCALE`. The renderer's existing fixed-scale mechanism depends on title-specific render-scale stubs, while its adaptive mechanism depends on an engine-side controller that reads NVN GPU timestamps. Neither mechanism is established for this title. Exposing a scale slider now would imply a control that may do nothing or interfere with frame pacing.
+
+The remaining graphics milestone is a genuine renderer-level target-scaling path: identify compatible scene colour/depth targets, keep viewport and scissor state aligned, and preserve native-resolution UI and fixed-size passes. Do not advertise performance gains until that path has been verified on representative Vulkan devices.
