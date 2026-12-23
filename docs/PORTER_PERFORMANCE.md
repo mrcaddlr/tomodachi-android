@@ -19,7 +19,7 @@ The first two stages are mostly one-time costs. Extraction, rewriting and transl
 ## Already in place
 
 - The pinned porter revision is reused instead of downloaded for every port.
-- Cold porter synchronization extracts the codeload archive with the rootfs native `tar` implementation when available, falling back to Python `tarfile` if the native tool is unavailable or incompatible.
+- Cold porter synchronization extracts the codeload archive with the rootfs native `tar` implementation when available to avoid Python-side per-member extraction overhead, falling back to Python `tarfile` if needed. This is not yet benchmarked.
 - Successful patch validation is memoized against the exact payload version and pinned porter SHA. A new payload or upstream revision invalidates the marker and forces patch validation again.
 - Unchanged Android-side staging links are reused between inspection and build.
 - The upstream porter keeps its extraction and translator caches.
