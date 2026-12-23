@@ -52,10 +52,9 @@ See [Compatibility and device testing](docs/COMPATIBILITY.md) for the test matri
 - Inspects the selected game and rejects unsupported title IDs or update profiles.
 - Applies and validates the project's Tomodachi compatibility patches.
 - Builds the Android game APK and its separate data pack.
-- Provides a Library for the generated game APK and data pack.
 - Includes Android installation and data-transfer helpers using wireless debugging / Shizuku.
 - Keeps generated port output available after the build completes.
-- Runs regression tests for payload policy, patching, archive extraction and Library operations.
+- Runs regression tests for payload policy, compatibility patches, archive extraction and core data-management code.
 
 The companion app is a porting frontend and compatibility layer. It is not a Nintendo Switch emulator.
 
@@ -76,9 +75,9 @@ Do not upload game dumps, `prod.keys`, firmware, extracted game files or generat
 
 ### 1. Download the companion app
 
-Open [GitHub Releases](https://github.com/mrcaddlr/tomodachi-android/releases) and choose the newest **Tomodachi Android alpha** release. The companion APK is the porting app, not the Nintendo game.
+Open [GitHub Actions](https://github.com/mrcaddlr/tomodachi-android/actions), select the newest successful `tomodachi-android` run, and download its `tomodachi-android-apk` artifact. The companion APK is the porting app, not the Nintendo game.
 
-GitHub Actions also uploads a `tomodachi-android-apk` artifact for qualifying builds. Use an artifact only after its workflow run has completed successfully.
+A versioned alpha release may also appear on [GitHub Releases](https://github.com/mrcaddlr/tomodachi-android/releases). Release publishing currently depends on GitHub workflow-token permissions, so the successful Actions artifact is the reliable download source.
 
 ### 2. Prepare your game files
 
@@ -105,17 +104,11 @@ The companion app includes wireless-debugging / Shizuku-assisted transfer suppor
 
 For manual transfer instructions and troubleshooting, see [Copying game data](docs/COPY_DATA.md).
 
-## Updating an existing port
-
-The project includes baseline and update-pack tooling intended to apply a compatible update to an existing generated data pack without requiring the original base dump to remain on the phone. This direction is designed for storage-limited devices.
-
-The update pipeline must validate the update, preserve the last known-good data pack if anything fails, and retain user data. Do not assume every update-import step is exposed in the app UI or ready for general use until the corresponding release notes confirm it.
-
 ## Graphics and upscaling
 
 The pinned renderer already includes **SGSR 1.0**, a shared Vulkan presentation upscaler. It improves reconstruction when the game's completed frame is enlarged to the display, but it does not lower the game's internal render resolution and therefore does not deliver the GPU workload reduction being investigated.
 
-The next graphics milestone is a universal renderer-level render-scale path, controlled from the Android Library and applied without rebuilding or re-porting a game. It must preserve depth, UI, post-processing and other fixed-resolution resources. No FPS improvement is claimed until it is benchmarked on the Galaxy Z Fold6.
+The next graphics milestone is a universal renderer-level render-scale path, controlled from the app's Graphics settings and applied without rebuilding or re-porting a game. It must preserve depth, UI, post-processing and other fixed-resolution resources. No FPS improvement is claimed until it is benchmarked on the Galaxy Z Fold6.
 
 See [the upscaling architecture investigation](docs/UPSCALING.md) for the existing implementation, limitations and proposed engineering sequence.
 
@@ -129,9 +122,9 @@ The workflow currently:
 - downloads the exact porter revision pinned by the payload manifest;
 - checks the Tomodachi title ID, update and package identity in that revision;
 - validates the compatibility patches against the pinned source;
-- runs JVM archive-extraction and Library regression tests;
+- runs JVM archive-extraction and core data-management regression tests;
 - prepares the Android build environment and builds the release APK against stable Android SDK Platform 36;
-- publishes a versioned alpha release for qualifying non-PR builds.
+- uploads the APK artifact and attempts a versioned alpha release for qualifying non-PR builds. If GitHub denies release access, the workflow artifact remains available.
 
 Separate scheduled jobs refresh the trimmed Android NDK and prebuilt .NET tools. They are allowed to fail independently from the APK job. Check [GitHub Actions](https://github.com/mrcaddlr/tomodachi-android/actions) for the current run and its individual job results. A queued or in-progress run is not a successful build.
 
