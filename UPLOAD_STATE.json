@@ -56,5 +56,11 @@
   "build.gradle": "045ef9da1a85b080ef3cde687da8ce2b7575bc03",
   "docs/COPY_DATA.md": "ae15dade6b8eaa7ee941e78f929ba0ceb18fa984",
   "docs/SUPPORTED_GAMES.md": "ab979efdaaaebbfc4613e40e2cc95258c730ada5",
-  "gradle.properties": "37b1b0c48a2dd25f9694b7f6ed64f82b846646d3"
+  "gradle.properties": "37b1b0c48a2dd25f9694b7f6ed64f82b846646d3",
+  "settings.gradle": "7dc132fc4271d8a8c80a69de648cb7d1251e8247",
+  "tests/java/library/LibraryManagerTest.java": "fbba02ffded6469b412d3b35542df9ccd8b0068f",
+  "tests/java/library/LibrarySearchTest.java": "1231c981959f499c17e0f43fad577e5cd2ec472f",
+  "tests/java/library/LibraryStoreTest.java": "7a597eaadecb0adf6c160e62acd75f44c875461f",
+  "tests/java/library/PortIngestTest.java": "0edbe0daa5608a9f63e98cc5c2f7e0f67b8bddbd",
+  "tests/java/make_fixtures.py": "6d62521fe3ee74fa245065eabaabc64e2f58b2aa"
 }
