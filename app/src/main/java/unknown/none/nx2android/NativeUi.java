@@ -802,7 +802,7 @@ final class NativeUi {
     private void configureGraphicsSettings(boolean enabled, int sharpness) {
         String path = rendererDataFolder == null ? "" : rendererDataFolder.getText().toString().trim();
         if (path.isEmpty()) {
-            toast("Choose the Tomodachi data-pack folder first.");
+            toast("Graphics defaults saved for your next port. Choose a data pack later to apply them to an existing game.");
             return;
         }
         if (!ProotService.ready) {
@@ -949,7 +949,7 @@ final class NativeUi {
 
         LinearLayout graphicsSettings = card();
         graphicsSettings.addView(text("Graphics preferences", 20, TEXT, true));
-        addTop(graphicsSettings, text("Set the default presentation upscaler and sharpness for this data pack. These settings are saved with the pack and can still be changed from the game's pause menu.", 13, MUTED, false), 6);
+        addTop(graphicsSettings, text("Set defaults for new ports, or write them to the selected data pack. You can still change these settings from the game's pause menu.", 13, MUTED, false), 6);
         rendererDataFolder = field("Tomodachi data-pack folder");
         rendererDataFolder.setText(preferences.getString("renderer_data_folder", ""));
         addTop(graphicsSettings, rendererDataFolder, 9);
