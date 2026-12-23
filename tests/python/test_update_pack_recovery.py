@@ -155,14 +155,29 @@ class UpdatePackRecoveryTests(unittest.TestCase):
         current.mkdir(parents=True)
         (current / "user-added.cfg").write_text("user setting", encoding="utf-8")
         (current / "official.dat").write_text("old game data", encoding="utf-8")
+        (current / "file-becomes-directory").write_text("user file", encoding="utf-8")
+        (current / "directory-becomes-file").mkdir()
+        (current / "directory-becomes-file" / "user-file.txt").write_text("user file", encoding="utf-8")
+        outside = self.root / "outside.txt"
+        outside.write_text("outside remains unchanged", encoding="utf-8")
+        (current / "symlink-collision").symlink_to(outside)
         updated = self.root / "updated-romfs"
         updated.mkdir()
         (updated / "official.dat").write_text("new game data", encoding="utf-8")
+        (updated / "file-becomes-directory").mkdir()
+        (updated / "file-becomes-directory" / "official-file.txt").write_text("official directory", encoding="utf-8")
+        (updated / "directory-becomes-file").write_text("official file", encoding="utf-8")
+        (updated / "symlink-collision").write_text("official replacement", encoding="utf-8")
 
-        UPDATE.copy_tree_linked(updated, current)
+        UPDATE.copy_tree_linked(updated, current, merge=True)
 
         self.assertEqual((current / "user-added.cfg").read_text(encoding="utf-8"), "user setting")
         self.assertEqual((current / "official.dat").read_text(encoding="utf-8"), "new game data")
+        self.assertEqual((current / "file-becomes-directory" / "official-file.txt").read_text(encoding="utf-8"), "official directory")
+        self.assertEqual((current / "directory-becomes-file").read_text(encoding="utf-8"), "official file")
+        self.assertFalse((current / "symlink-collision").is_symlink())
+        self.assertEqual((current / "symlink-collision").read_text(encoding="utf-8"), "official replacement")
+        self.assertEqual(outside.read_text(encoding="utf-8"), "outside remains unchanged")
 
 
     def test_saved_code_patch_path_must_stay_inside_the_data_pack(self):
