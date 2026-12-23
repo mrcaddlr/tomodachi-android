@@ -2,9 +2,7 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'unknown.none.nx2android'
-    // API 36 is the latest stable SDK platform available in the stable channel.
-    // Keep the compile target aligned with the package installed by CI.
-    compileSdk 36
+    compileSdk 37
     defaultConfig {
         applicationId 'org.nx2a.tomodachiport'
         minSdk 27
