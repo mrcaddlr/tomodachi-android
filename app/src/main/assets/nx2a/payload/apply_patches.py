@@ -920,4 +920,56 @@ except Exception as _baseline_error:
     print(f'original-dump-free update baseline: FAILED ({_baseline_error})')
     failed += 1
 
+
+# AMD FidelityFX FSR 1 EASU replaces the legacy SGSR fragment shader.
+# Keep AMD's MIT-licensed algorithm and portability headers in the payload so
+# porter setup works offline after the app assets have been installed.
+_fsr_src = Path(__file__).resolve().parent / 'vendor/fsr1'
+_fsr_dst = repo / 'nxnative/dm/android/shaders'
+try:
+    for _name in ('ffx_a.h', 'ffx_fsr1.h', 'sr.frag'):
+        _source = _fsr_src / _name
+        if not _source.is_file():
+            raise FileNotFoundError(str(_source))
+        (_fsr_dst / _name).write_text(_source.read_text(encoding='utf-8'), encoding='utf-8', newline='\n')
+    print('AMD FSR1 EASU shader and licensed headers: ok')
+except Exception as _fsr_error:
+    print(f'AMD FSR1 EASU shader assets: FAILED ({_fsr_error})')
+    failed += 1
+
+patch('FSR1 EASU push constants', 'nxnative/dm/android/gfx_vk_present.c', 'NX2A_FSR1_EASU', [
+("""typedef struct { float vp[4], dst[4], uv[4], flip, sharp; } sr_push;   // sr.vert, sr.frag: the image's texel size and size, the picture rectangle in clip space, its rectangle in the image (fractions), the image's row order
+""", """typedef struct { float vp[4], dst[4], uv[4], flip, sharp; uint32_t pad[2], con[16]; } sr_push;   // NX2A_FSR1_EASU: EASU constants follow the shared vertex/pixel push fields
+static uint32_t sr_fsr1_bits(float value) { union { float f; uint32_t u; } bits; bits.f = value; return bits.u; }
+static void sr_fsr1_constants(sr_push *p, float viewport_w, float viewport_h, float image_w, float image_h,
+                              float output_w, float output_h, float offset_x, float offset_y) {
+    float sx = viewport_w / output_w, sy = viewport_h / output_h;
+    p->con[0] = sr_fsr1_bits(sx); p->con[1] = sr_fsr1_bits(sy);
+    p->con[2] = sr_fsr1_bits(0.5f * sx - 0.5f + offset_x);
+    p->con[3] = sr_fsr1_bits(0.5f * sy - 0.5f + offset_y);
+    p->con[4] = sr_fsr1_bits(1.0f / image_w); p->con[5] = sr_fsr1_bits(1.0f / image_h);
+    p->con[6] = sr_fsr1_bits(1.0f / image_w); p->con[7] = sr_fsr1_bits(-1.0f / image_h);
+    p->con[8] = sr_fsr1_bits(-1.0f / image_w); p->con[9] = sr_fsr1_bits(2.0f / image_h);
+    p->con[10] = sr_fsr1_bits(1.0f / image_w); p->con[11] = sr_fsr1_bits(2.0f / image_h);
+    p->con[12] = 0; p->con[13] = sr_fsr1_bits(4.0f / image_h); p->con[14] = p->con[15] = 0;
+}
+"""),
+("""sr_push pc = {{1.0f / im->w, 1.0f / im->h, (float)im->w, (float)im->h},
+                      {(float)dx * 2 / g_sext.width - 1, (float)dy * 2 / g_sext.height - 1, (float)(dx + dw) * 2 / g_sext.width - 1, (float)(dy + dh) * 2 / g_sext.height - 1},
+                      {(float)cx / im->w, (float)cy / im->h, (float)(cx + cw) / im->w, (float)(cy + ch) / im->h},
+                      vk_window_bottom_up() ? 1.0f : 0.0f, (float)sh / 100.0f};
+""", """sr_push pc = {{(float)dx, (float)dy, (float)dw, (float)dh},
+                      {(float)dx * 2 / g_sext.width - 1, (float)dy * 2 / g_sext.height - 1, (float)(dx + dw) * 2 / g_sext.width - 1, (float)(dy + dh) * 2 / g_sext.height - 1},
+                      {(float)cx / im->w, (float)cy / im->h, (float)(cx + cw) / im->w, (float)(cy + ch) / im->h},
+                      vk_window_bottom_up() ? 1.0f : 0.0f, (float)sh / 100.0f, {0, 0}, {0}};
+        sr_fsr1_constants(&pc, (float)cw, (float)ch, (float)im->w, (float)im->h,
+                          (float)dw, (float)dh, (float)cx, (float)cy);
+"""),
+])
+
+patch('FSR1 GLSL include search path', 'nxnative/dm/android/build.py', 'NX2A_FSR1_INCLUDE', [
+("""subprocess.run([str(GLSLC), '--target-env=vulkan1.1', '-O', str(sh), '-o', str(spv)], check=True)""",
+ """subprocess.run([str(GLSLC), '--target-env=vulkan1.1', '-O', '-I', str(sh.parent), str(sh), '-o', str(spv)], check=True)  # NX2A_FSR1_INCLUDE"""),
+])
+
 sys.exit(1 if failed else 0)
