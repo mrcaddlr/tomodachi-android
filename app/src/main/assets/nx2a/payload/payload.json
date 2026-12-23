@@ -19,7 +19,7 @@
   "prebuilt.py": "f2da6c2cdf58a7a9c3e1bc80c8de3e57779e9880bceba417c6fec727922f4902",
   "prebuilt_key.py": "7b15021b38f7fcecf4a7d6e016a4a0aaa21c77d8b33dc375338b53fb423999e5",
   "server_state.py": "43eb08dbb456841f78cb56efc902a6642412b07431ae36fc61e4abbe78884802",
-  "webgui/server.py": "8f6550cdcbecdc3455f0dde1acbad51a63d479b114fd670066519513a863b25b",
+  "webgui/server.py": "04ebd3c3cb06d399645448c70a7ab81b2012df1429a7aef83d69883f9205f4f7",
   "webgui/tomodachi_policy.py": "e3e8e13d3cc346455147e6cf1bd621c68a38bf42a45754a82dd0e3233f419a20"
  }
 }
