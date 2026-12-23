@@ -2,10 +2,7 @@ package unknown.none.nx2android;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -29,7 +26,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.qmdeve.liquidglass.widget.LiquidGlassView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -52,24 +48,17 @@ import java.util.concurrent.Executors;
 final class NativeUi {
     private int BG, SURFACE, SURFACE_2, TEXT, MUTED, BLUE, CORAL, GREEN, RED, ORANGE;
     private String themeMode = "system", accentName = "blue";
-    private boolean compactMode = false, reduceMotion = false, reduceTransparency = false, hapticsEnabled = true;
+    private boolean compactMode = false, reduceMotion = false, hapticsEnabled = true;
     private android.content.SharedPreferences preferences;
     private final MainActivity activity;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newFixedThreadPool(3);
     private FrameLayout root;
-    private FrameLayout glassOverlay;
     private LinearLayout shellView;
     private ScrollView pageScroller;
-    private final java.util.List<GlassBinding> glassBindings = new java.util.ArrayList<>();
     private LinearLayout pageHost;
-    private LinearLayout nav;
-    private FrameLayout navContainer;
-    private LiquidGlassView navGlass;
-    private View navIndicator;
-    private boolean navIndicatorInitialized;
     private int pageTransition;
-    private int navAnimationToken;
+    private Button advancedButton;
     private TextView pageTitle;
     private TextView pageSubtitle;
     private TextView workspaceInfo;
@@ -120,7 +109,6 @@ final class NativeUi {
         accentName = preferences.getString("accent", "blue");
         compactMode = preferences.getBoolean("compact", false);
         reduceMotion = preferences.getBoolean("reduce_motion", false);
-        reduceTransparency = preferences.getBoolean("reduce_transparency", false);
         hapticsEnabled = preferences.getBoolean("haptics", true);
         setupComplete = preferences.getBoolean("setup_complete", false);
         resolvePalette();
@@ -128,16 +116,16 @@ final class NativeUi {
 
     private void resolvePalette() {
         boolean dark = isDarkPalette();
-        BG = dark ? Color.rgb(0, 0, 0) : Color.rgb(242, 242, 247);
-        SURFACE = dark ? Color.rgb(29, 29, 31) : Color.WHITE;
-        SURFACE_2 = dark ? Color.rgb(44, 44, 46) : Color.rgb(242, 242, 247);
-        TEXT = dark ? Color.rgb(245, 245, 247) : Color.rgb(29, 29, 31);
-        MUTED = dark ? Color.rgb(161, 161, 166) : Color.rgb(110, 110, 115);
-        GREEN = dark ? Color.rgb(48, 209, 88) : Color.rgb(36, 138, 61);
-        RED = dark ? Color.rgb(255, 105, 97) : Color.rgb(215, 0, 21);
-        ORANGE = dark ? Color.rgb(255, 159, 10) : Color.rgb(200, 90, 0);
-        BLUE = dark ? Color.rgb(10, 132, 255) : Color.rgb(0, 122, 255);
-        CORAL = BLUE;
+        BG = dark ? Color.rgb(28, 35, 48) : Color.rgb(255, 249, 232);
+        SURFACE = dark ? Color.rgb(42, 52, 67) : Color.rgb(255, 255, 250);
+        SURFACE_2 = dark ? Color.rgb(54, 67, 82) : Color.rgb(241, 247, 236);
+        TEXT = dark ? Color.rgb(248, 246, 235) : Color.rgb(48, 62, 66);
+        MUTED = dark ? Color.rgb(183, 197, 198) : Color.rgb(104, 124, 123);
+        GREEN = dark ? Color.rgb(142, 211, 171) : Color.rgb(75, 155, 119);
+        RED = dark ? Color.rgb(255, 137, 127) : Color.rgb(205, 83, 77);
+        ORANGE = dark ? Color.rgb(255, 202, 119) : Color.rgb(188, 125, 49);
+        BLUE = dark ? Color.rgb(116, 205, 216) : Color.rgb(73, 174, 190);
+        CORAL = dark ? Color.rgb(255, 153, 135) : Color.rgb(235, 125, 107);
     }
 
     private boolean isDarkPalette() {
@@ -163,8 +151,6 @@ final class NativeUi {
         }
         if (pageTitle != null) pageTitle.setTextColor(TEXT);
         if (pageSubtitle != null) pageSubtitle.setTextColor(MUTED);
-        if (navContainer != null) navContainer.setBackground(dockBackground());
-        configureNavGlass();
         Window w = activity.getWindow();
         w.setStatusBarColor(BG); w.setNavigationBarColor(BG);
         w.getDecorView().setSystemUiVisibility(isDarkPalette() ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -176,23 +162,12 @@ final class NativeUi {
             showPage(page);
             appearanceRefreshPending = false;
         }
-        updateNav();
     }
 
     View create() {
         resolvePalette();
         root = new FrameLayout(activity);
         root.setBackgroundColor(BG);
-        glassOverlay = new FrameLayout(activity);
-        glassOverlay.setClickable(false);
-        glassOverlay.setFocusable(false);
-        glassOverlay.setClipChildren(false);
-        glassOverlay.setClipToPadding(false);
-        glassOverlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        // Glass surfaces are siblings of the sampled content, as required by the
-        // refraction renderer. The shell is drawn above them, keeping labels crisp.
-        root.addView(glassOverlay, new FrameLayout.LayoutParams(-1, -1));
-        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateGlassPositions());
         Window window = activity.getWindow();
         window.setStatusBarColor(BG); window.setNavigationBarColor(BG);
         if (Build.VERSION.SDK_INT >= 26) window.getDecorView().setSystemUiVisibility(isDarkPalette() ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -220,72 +195,43 @@ final class NativeUi {
         settingsButton.setContentDescription("Open app settings and porting defaults");
         settingsButton.setOnClickListener(v -> showSettings());
         top.addView(settingsButton);
+        advancedButton = new Button(activity);
+        advancedButton.setText("Advanced");
+        advancedButton.setAllCaps(false);
+        advancedButton.setTextSize(15);
+        advancedButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        advancedButton.setTextColor(BLUE);
+        advancedButton.setMinHeight(dp(44));
+        advancedButton.setPadding(dp(10), dp(7), dp(4), dp(7));
+        advancedButton.setBackgroundColor(Color.TRANSPARENT);
+        advancedButton.setStateListAnimator(null);
+        advancedButton.setOnClickListener(v -> showPage("advanced"));
+        top.addView(advancedButton);
         shell.addView(top);
 
-        pageTitle = text("New port", 32, TEXT, true);
+        pageTitle = text("Build", 32, TEXT, true);
         pageTitle.setLetterSpacing(-.035f);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-1, -2);
         titleLp.topMargin = dp(18);
         shell.addView(pageTitle, titleLp);
-        pageSubtitle = text("A dedicated Android build for Tomodachi Life.", 15, MUTED, false);
+        pageSubtitle = text("Let’s get your island ready.", 15, MUTED, false);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
         subLp.topMargin = dp(4);
         shell.addView(pageSubtitle, subLp);
 
         ScrollView scroller = new ScrollView(activity);
         pageScroller = scroller;
-        scroller.setOnScrollChangeListener((View v, int sx, int sy, int oldSx, int oldSy) -> updateGlassPositions());
         scroller.setFillViewport(false);
         scroller.setClipToPadding(false);
         scroller.setVerticalScrollBarEnabled(false);
         pageHost = new LinearLayout(activity);
         pageHost.setOrientation(LinearLayout.VERTICAL);
-        pageHost.setPadding(0, dp(18), 0, dp(100));
+        pageHost.setPadding(0, dp(18), 0, dp(24));
         scroller.addView(pageHost);
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, 0, 1);
         scrollLp.topMargin = dp(2);
         shell.addView(scroller, scrollLp);
 
-        navContainer = new FrameLayout(activity);
-        navContainer.setBackground(dockBackground());
-        navContainer.setClipChildren(false);
-        navContainer.setClipToPadding(false);
-        // Let the dock grow with Android's font scale so tab labels remain readable
-        // instead of being clipped at large accessibility text sizes.
-        float fontScale = activity.getResources().getConfiguration().fontScale;
-        int dockHeightDp = Math.max(68, 44 + Math.round(24f * Math.max(1f, fontScale)));
-        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, dp(dockHeightDp), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        navLp.setMargins(dp(12), 0, dp(12), dp(8));
-        root.addView(navContainer, navLp);
-
-        // The library's real refraction renderer requires Android 13+.
-        // Older supported Android versions retain the regular translucent dock.
-        if (Build.VERSION.SDK_INT >= 33) {
-            navGlass = new LiquidGlassView(activity);
-            navGlass.bind(shell);
-            configureNavGlass();
-            navContainer.addView(navGlass, new FrameLayout.LayoutParams(-1, -1));
-        }
-
-        navIndicator = new View(activity);
-        navIndicator.setBackground(round(tint(BLUE, 0x2E), 16, 0, 0));
-        navIndicator.setElevation(0f);
-        FrameLayout.LayoutParams indicatorLp = new FrameLayout.LayoutParams(0, dp(Math.max(44, dockHeightDp - 16)), Gravity.TOP | Gravity.START);
-        indicatorLp.topMargin = dp(8);
-        navContainer.addView(navIndicator, indicatorLp);
-
-        nav = new LinearLayout(activity);
-        nav.setGravity(Gravity.CENTER);
-        nav.setPadding(dp(6), dp(6), dp(6), dp(6));
-        nav.setClipChildren(false);
-        nav.setClipToPadding(false);
-        nav.setBackgroundColor(Color.TRANSPARENT);
-        nav.setElevation(0f);
-        navContainer.addView(nav, new FrameLayout.LayoutParams(-1, -1));
-        addNav("port", "Home");
-        addNav("activity", "Builds");
-        addNav("drivers", "Graphics");
-        addNav("device", "Devices");
         showPage(setupComplete ? "port" : "setup");
         startPolling();
         showStartupAnimation();
@@ -345,200 +291,7 @@ final class NativeUi {
                 .withEndAction(() -> { if (splash.getParent() == root) root.removeView(splash); }).start(), 650);
     }
 
-    private void addNav(String id, String label) {
-        LinearLayout item = new LinearLayout(activity);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setGravity(Gravity.CENTER);
-        item.setPadding(dp(2), dp(3), dp(2), dp(3));
-        item.setBackground(round(Color.TRANSPARENT, 16, 0, 0));
-        item.setClickable(true);
-        item.setFocusable(true);
-        item.setMinimumHeight(dp(44));
-        item.setContentDescription(label);
-        item.setStateListAnimator(null);
-
-        NavIcon glyph = new NavIcon(id);
-        TextView caption = text(label, 12, MUTED, true);
-        caption.setGravity(Gravity.CENTER);
-        caption.setMaxLines(2);
-        caption.setIncludeFontPadding(true);
-        item.addView(glyph, new LinearLayout.LayoutParams(-1, dp(26)));
-        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(-1, -2);
-        labelLp.topMargin = dp(1);
-        item.addView(caption, labelLp);
-        item.setOnClickListener(v -> {
-            if (hapticsEnabled) v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            if (!page.equals(id)) showPage(id);
-            else {
-                glyph.animate().cancel();
-                if (!reduceMotion) glyph.animate().scaleX(1.08f).scaleY(1.08f).setDuration(110)
-                        .setInterpolator(new android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f))
-                        .withEndAction(() -> glyph.animate().scaleX(1f).scaleY(1f).setDuration(190)
-                        .setInterpolator(new android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f)).start()).start();
-            }
-        });
-        nav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
-        item.setTag(id);
-    }
-
-    /**
-     * Original nx2android navigation artwork.
-     *
-     * These are purpose-drawn Android icons, not copied Apple SF Symbols.
-     * Each uses the same 24dp grid, 1.8dp rounded stroke, and optical balance.
-     */
-    private final class NavIcon extends View {
-        private final String kind;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private boolean selected;
-
-        NavIcon(String kind) {
-            super(activity);
-            this.kind = kind;
-            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-
-        @Override public void setSelected(boolean value) {
-            super.setSelected(value);
-            selected = value;
-            invalidate();
-        }
-
-        private void line(Canvas c, float x1, float y1, float x2, float y2) {
-            c.drawLine(x1, y1, x2, y2, paint);
-        }
-
-        private void path(Canvas c, float... points) {
-            Path p = new Path();
-            p.moveTo(points[0], points[1]);
-            for (int i = 2; i < points.length; i += 2) p.lineTo(points[i], points[i + 1]);
-            c.drawPath(p, paint);
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            float density = activity.getResources().getDisplayMetrics().density;
-            canvas.save();
-            canvas.translate((getWidth() - 24f * density) / 2f,
-                    (getHeight() - 24f * density) / 2f);
-            canvas.scale(density, density);
-
-            paint.setColor(selected ? BLUE : MUTED);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.8f);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-
-            switch (kind) {
-                case "port":
-                    // A source tile feeding a clean forward transfer arrow.
-                    canvas.drawRoundRect(3.5f, 5, 14.5f, 19, 2.8f, 2.8f, paint);
-                    line(canvas, 7, 9, 11, 9);
-                    line(canvas, 7, 12, 11, 12);
-                    line(canvas, 11, 15, 20, 15);
-                    line(canvas, 16.5f, 11.5f, 20, 15);
-                    line(canvas, 16.5f, 18.5f, 20, 15);
-                    break;
-
-                case "activity":
-                    // Build activity as a compact rising progress trace.
-                    path(canvas, 3.5f, 18.5f, 3.5f, 14.5f, 8, 14.5f,
-                            10.2f, 9.5f, 13.2f, 16, 16, 11.8f, 20.5f, 11.8f);
-                    line(canvas, 3.5f, 20.5f, 20.5f, 20.5f);
-                    break;
-
-                case "drivers":
-                    // Chip body and four aligned connector pairs.
-                    canvas.drawRoundRect(6.5f, 6.5f, 17.5f, 17.5f, 2.5f, 2.5f, paint);
-                    canvas.drawRoundRect(9.2f, 9.2f, 14.8f, 14.8f, 1.2f, 1.2f, paint);
-                    for (int i = 0; i < 4; i++) {
-                        float p = 8.5f + i * 2.3f;
-                        line(canvas, p, 3.5f, p, 6.5f);
-                        line(canvas, p, 17.5f, p, 20.5f);
-                        line(canvas, 3.5f, p, 6.5f, p);
-                        line(canvas, 17.5f, p, 20.5f, p);
-                    }
-                    break;
-
-                case "device":
-                    // A phone silhouette with a distinct home indicator.
-                    canvas.drawRoundRect(6.5f, 2.8f, 17.5f, 21.2f, 2.5f, 2.5f, paint);
-                    line(canvas, 10, 5.6f, 14, 5.6f);
-                    line(canvas, 10, 18.4f, 14, 18.4f);
-                    break;
-
-                default:
-                    // A restrained generic document mark for any future tab.
-                    canvas.drawRoundRect(5, 3, 19, 21, 2.2f, 2.2f, paint);
-                    line(canvas, 8.5f, 8, 15.5f, 8);
-                    line(canvas, 8.5f, 12, 15.5f, 12);
-                    line(canvas, 8.5f, 16, 13.5f, 16);
-                    break;
-            }
-            canvas.restore();
-        }
-    }
-
-    private void updateNav() {
-        if (nav == null) return;
-        final int indicatorToken = ++navAnimationToken;
-        if (navIndicator != null) navIndicator.setBackground(round(tint(BLUE, 0x22), 16, 0, 0));
-        for (int i = 0; i < nav.getChildCount(); i++) {
-            LinearLayout item = (LinearLayout) nav.getChildAt(i);
-            boolean selected = page.equals(item.getTag());
-            NavIcon glyph = (NavIcon) item.getChildAt(0);
-            TextView caption = (TextView) item.getChildAt(1);
-            glyph.setSelected(selected);
-            item.setSelected(selected);
-            item.setContentDescription(caption.getText().toString() + (selected ? ", selected" : ""));
-            caption.setTextColor(selected ? BLUE : MUTED);
-            item.setBackgroundColor(Color.TRANSPARENT);
-            glyph.animate().cancel();
-            caption.animate().cancel();
-            if (reduceMotion) {
-                glyph.setScaleX(1f); glyph.setScaleY(1f); glyph.setTranslationY(0f);
-                caption.setAlpha(1f);
-            } else {
-                glyph.animate().scaleX(selected ? 1.06f : 1f).scaleY(selected ? 1.06f : 1f)
-                        .translationY(0).setDuration(260)
-                        .setInterpolator(new android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f)).start();
-                caption.animate().alpha(selected ? 1f : .68f).setDuration(200)
-                        .setInterpolator(new android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f)).start();
-            }
-        }
-        boolean hasVisibleSelection = false;
-        for (int i = 0; i < nav.getChildCount(); i++) {
-            View item = nav.getChildAt(i);
-            if (item.getVisibility() == View.VISIBLE && page.equals(item.getTag())) { hasVisibleSelection = true; break; }
-        }
-        if (navIndicator != null) navIndicator.setVisibility(hasVisibleSelection ? View.VISIBLE : View.GONE);
-        if (navIndicator != null && nav != null && hasVisibleSelection) {
-            nav.post(() -> {
-                if (indicatorToken != navAnimationToken || nav.getChildCount() == 0 || nav.getWidth() == 0) return;
-                int index = -1;
-                for (int i = 0; i < nav.getChildCount(); i++) {
-                    View candidate = nav.getChildAt(i);
-                    if (candidate.getVisibility() == View.VISIBLE && page.equals(candidate.getTag())) { index = i; break; }
-                }
-                if (index < 0) return;
-                View selectedItem = nav.getChildAt(index);
-                if (selectedItem == null || selectedItem.getWidth() == 0) return;
-                float target = nav.getLeft() + selectedItem.getLeft() + dp(4);
-                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) navIndicator.getLayoutParams();
-                int width = Math.max(0, selectedItem.getWidth() - dp(8));
-                if (lp.width != width) { lp.width = width; navIndicator.setLayoutParams(lp); }
-                navIndicator.animate().cancel();
-                if (reduceMotion || !navIndicatorInitialized) {
-                    navIndicator.setTranslationX(target);
-                    navIndicatorInitialized = true;
-                } else {
-                    navIndicator.animate().translationX(target).setDuration(190)
-                            .setInterpolator(new android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f))
-                            .start();
-                }
-            });
-        }
-    }
+    private void updateNav() { /* Single-screen navigation: no tab bar. */ }
 
     private void showPage(String id) {
         if (folder != null) selectedGameFolder = folder.getText().toString().trim();
@@ -548,13 +301,12 @@ final class NativeUi {
         pageHost.animate().cancel();
         pageHost.animate().alpha(0f).translationY(reduceMotion ? 0 : dp(4)).setDuration(reduceMotion ? 0 : 110).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).withEndAction(() -> {
             if (root == null || transition != pageTransition) return;
-            clearGlassSurfaces();
             pageHost.removeAllViews();
             if ("setup".equals(id)) buildSetup();
             else if ("port".equals(id)) buildPort();
-            else if ("device".equals(id)) buildDevice();
             else if ("drivers".equals(id)) buildDrivers();
-            else buildActivity();
+            else if ("advanced".equals(id)) buildAdvanced();
+            else buildPort();
             pageHost.setAlpha(0f);
             pageHost.setTranslationY(reduceMotion ? 0 : dp(4));
             pageHost.animate().alpha(1f).translationY(0).setDuration(reduceMotion ? 0 : 190)
@@ -566,17 +318,18 @@ final class NativeUi {
         } else if ("port".equals(id)) {
             pageTitle.setText("Home");
             pageSubtitle.setText("Prepare your Tomodachi Life build.");
-        } else if ("device".equals(id)) {
-            pageTitle.setText("Devices");
-            pageSubtitle.setText("Connect your phone and manage game data transfers.");
         } else if ("drivers".equals(id)) {
             pageTitle.setText("Graphics");
-            pageSubtitle.setText("Inspect renderer behaviour and manage compatible Vulkan drivers.");
+            pageSubtitle.setText("Advanced renderer and driver tools.");
+        } else if ("advanced".equals(id)) {
+            pageTitle.setText("Advanced");
+            pageSubtitle.setText("Extra tools for when you need them.");
         } else {
-            pageTitle.setText("Builds");
-            pageSubtitle.setText("Track progress, inspect logs, and manage finished exports.");
-            refreshActivity();
+            pageTitle.setText("Build");
+            pageSubtitle.setText("Prepare and build your Tomodachi Life port.");
         }
+        if (advancedButton != null) advancedButton.setText("port".equals(id) ? "Advanced" : "Build");
+        if ("port".equals(id)) refreshActivity();
     }
 
     private void buildSetup() {
@@ -812,13 +565,13 @@ final class NativeUi {
         Button browsePortOutput = pill("Choose output folder", false);
         addAction(buildOptions, browsePortOutput, "Select a different destination for this port only.", 7);
         browsePortOutput.setOnClickListener(v -> activity.pickNativePath("port_output", true));
-        advancedBody.addView(buildOptions);
+        pageHost.addView(buildOptions);
 
         replaceSigner = check("Replace APK signer when needed");
         keepWork = check("Keep temporary build files");
         LinearLayout driverShortcut = card();
         driverShortcut.addView(text("Graphics drivers", 16, TEXT, true));
-        addTop(driverShortcut, text("Driver management now lives in its own tab, with automatic compatibility detection and installation.", 13, MUTED, false), 5);
+        addTop(driverShortcut, text("Manage renderer diagnostics and app-local Vulkan drivers here.", 13, MUTED, false), 5);
         Button openDrivers = pill("Open driver manager", true);
         addTop(driverShortcut, openDrivers, 9);
         openDrivers.setOnClickListener(v -> showPage("drivers"));
@@ -835,6 +588,7 @@ final class NativeUi {
         addAction(action, go, "Checks the selected game folder first, then starts the build if it passes validation.", 14);
         go.setOnClickListener(v -> startPort());
         pageHost.addView(action);
+        buildActivity();
         restoreDraft();
         selectedGameFolder = folder == null ? selectedGameFolder : folder.getText().toString().trim();
         applyGameDriverProfile();
@@ -966,6 +720,29 @@ final class NativeUi {
         } catch (Exception error) {
             toast("Could not prepare renderer capture: " + error.getMessage());
         }
+    }
+
+    private void buildAdvanced() {
+        LinearLayout intro = card();
+        intro.addView(text("A little extra control", 21, TEXT, true));
+        addTop(intro, text("The main build screen keeps the important steps together. These tools are here if you need to adjust the environment or graphics.", 14, MUTED, false), 6);
+        pageHost.addView(intro);
+
+        LinearLayout graphics = card();
+        graphics.addView(text("Graphics and drivers", 17, TEXT, true));
+        addTop(graphics, text("Check Vulkan support, renderer diagnostics, and app-local driver options.", 13, MUTED, false), 5);
+        Button openGraphics = primary("Open graphics tools");
+        addTop(graphics, openGraphics, 10);
+        openGraphics.setOnClickListener(v -> showPage("drivers"));
+        pageHost.addView(graphics);
+
+        LinearLayout setup = card();
+        setup.addView(text("Build environment", 17, TEXT, true));
+        addTop(setup, text("Check or repair required tools, update the pinned porter, and review storage.", 13, MUTED, false), 5);
+        Button openSetup = pill("Open setup", false);
+        addTop(setup, openSetup, 10);
+        openSetup.setOnClickListener(v -> showPage("setup"));
+        pageHost.addView(setup);
     }
 
     private void buildDrivers() {
@@ -1210,7 +987,7 @@ final class NativeUi {
         addTop(logs, buildLog, 10);
         LinearLayout logActions = new LinearLayout(activity);
         logActions.setOrientation(LinearLayout.HORIZONTAL);
-        Button technical = pill(showTechnicalBuildLog ? "Show clean log" : "Technical output", false);
+        Button technical = pill(showTechnicalBuildLog ? "Simple log" : "Technical log", false);
         Button copy = pill("Copy log", false);
         logActions.addView(technical, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -1220,7 +997,7 @@ final class NativeUi {
         addTop(logs, text("Technical output shows the raw porter diagnostics. Copy log copies the full output so an error can be investigated.", 12, MUTED, false), 5);
         technical.setOnClickListener(v -> {
             showTechnicalBuildLog = !showTechnicalBuildLog;
-            technical.setText(showTechnicalBuildLog ? "Show clean log" : "Technical output");
+            technical.setText(showTechnicalBuildLog ? "Simple log" : "Technical log");
             if (buildLog != null) buildLog.setText(showTechnicalBuildLog ? lastBuildOutput : lastBuildPrettyOutput);
         });
         copy.setOnClickListener(v -> {
@@ -1969,13 +1746,7 @@ final class NativeUi {
             toast("Compact layout applies to newly opened screens.");
         });
         addSwitch(g, "Reduce motion", "Limits decorative interface movement and transitions.", reduceMotion, value -> {
-            reduceMotion = value; savePreference("reduce_motion", value); updateNav();
-        });
-        addSwitch(g, "Reduce transparency", "Uses an opaque navigation dock instead of the glass effect.", reduceTransparency, value -> {
-            reduceTransparency = value;
-            savePreference("reduce_transparency", value);
-            if (navContainer != null) navContainer.setBackground(dockBackground());
-            configureNavGlass();
+            reduceMotion = value; savePreference("reduce_motion", value);
         });
         addSwitch(g, "Haptic feedback", "Uses short vibrations for supported interface interactions.", hapticsEnabled, value -> {
             hapticsEnabled = value; savePreference("haptics", value);
@@ -2043,8 +1814,8 @@ final class NativeUi {
                     .setMessage("Theme, accent and interface preferences return to defaults. Porting settings stay unchanged.")
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Reset", (d, which) -> {
-                        preferences.edit().remove("theme").remove("accent").remove("compact").remove("reduce_motion").remove("reduce_transparency").remove("haptics").apply();
-                        themeMode = "system"; accentName = "blue"; compactMode = false; reduceMotion = false; reduceTransparency = false; hapticsEnabled = true;
+                        preferences.edit().remove("theme").remove("accent").remove("compact").remove("reduce_motion").remove("haptics").apply();
+                        themeMode = "system"; accentName = "blue"; compactMode = false; reduceMotion = false; hapticsEnabled = true;
                         applyAppearance(); toast("Appearance settings reset");
                         dialog.dismiss();
                     }).create();
@@ -2278,9 +2049,7 @@ final class NativeUi {
         v.setOrientation(LinearLayout.VERTICAL);
         int inset = compactMode ? 12 : 16;
         v.setPadding(dp(inset), dp(compactMode ? 12 : 16), dp(inset), dp(compactMode ? 12 : 16));
-        // Content cards use a quiet, opaque system surface. Liquid Glass belongs
-        // only to the floating navigation dock, never to the content layer.
-        v.setBackground(round(SURFACE, 10, 0, 0));
+        v.setBackground(round(SURFACE, 22, isDarkPalette() ? 0xFF526477 : 0xFFE8E8D9, 1));
         v.setElevation(0f);
         v.setClipToOutline(true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -2289,69 +2058,6 @@ final class NativeUi {
         return v;
     }
 
-    private static final class GlassBinding {
-        final View anchor;
-        final LiquidGlassView glass;
-        GlassBinding(View anchor, LiquidGlassView glass) {
-            this.anchor = anchor;
-            this.glass = glass;
-        }
-    }
-
-    /** Full refraction surface, hosted as a sibling of the sampled content. */
-    private void configureCardGlass(LiquidGlassView glass) {
-        glass.setCornerRadius(dp(18));
-        glass.setRefractionHeight(dp(34));
-        glass.setRefractionOffset(dp(76));
-        glass.setDispersion(.24f);
-        glass.setBlurRadius(.42f);
-        glass.setTintColorRed(1f);
-        glass.setTintColorGreen(1f);
-        glass.setTintColorBlue(1f);
-        glass.setTintAlpha(isDarkPalette() ? .045f : .035f);
-        glass.setClickable(false);
-        glass.setFocusable(false);
-        glass.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-    }
-
-    private void updateGlassPositions() {
-        if (root == null || glassOverlay == null || glassBindings.isEmpty()) return;
-        int[] rootLocation = new int[2];
-        root.getLocationOnScreen(rootLocation);
-        for (GlassBinding binding : glassBindings) {
-            View anchor = binding.anchor;
-            LiquidGlassView glass = binding.glass;
-            if (anchor.getWidth() <= 0 || anchor.getHeight() <= 0 || !anchor.isShown()) {
-                glass.setVisibility(View.INVISIBLE);
-                continue;
-            }
-            int[] location = new int[2];
-            anchor.getLocationOnScreen(location);
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) glass.getLayoutParams();
-            if (lp.width != anchor.getWidth() || lp.height != anchor.getHeight()) {
-                lp.width = anchor.getWidth();
-                lp.height = anchor.getHeight();
-                glass.setLayoutParams(lp);
-            }
-            glass.setX(location[0] - rootLocation[0]);
-            glass.setY(location[1] - rootLocation[1]);
-            glass.setVisibility(View.VISIBLE);
-        }
-    }
-
-    private void clearGlassSurfaces() {
-        if (glassOverlay == null) return;
-        for (GlassBinding binding : glassBindings) glassOverlay.removeView(binding.glass);
-        glassBindings.clear();
-    }
-
-    /**
-     * Translucent upper wash and rim let the live sibling refraction show through,
-     * while retaining enough contrast for text and controls.
-     */
-    private android.graphics.drawable.Drawable glassCardBackground() {
-        return round(SURFACE, 18, isDarkPalette() ? 0xFF38383A : 0xFFE5E5EA, 1);
-    }
     private TextView text(String value, int size, int color, boolean bold) {
         TextView v = new TextView(activity);
         v.setText(value); v.setTextSize(normalizedTextSize(size)); v.setTextColor(color);
@@ -2441,40 +2147,6 @@ final class NativeUi {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color); d.setCornerRadius(dp(radius));
         if (stroke != 0) d.setStroke(dp(strokeDp), stroke);
-        return d;
-    }
-    private void configureNavGlass() {
-        if (navGlass == null || Build.VERSION.SDK_INT < 33) return;
-        int color = BLUE;
-        navGlass.setCornerRadius(dp(22));
-        // Stronger lens profile: visible edge bending and chromatic separation,
-        // with a low blur so the sampled content remains legible.
-        navGlass.setRefractionHeight(dp(38));
-        navGlass.setRefractionOffset(dp(82));
-        navGlass.setDispersion(.28f);
-        navGlass.setBlurRadius(.32f);
-        navGlass.setTintColorRed(Color.red(color) / 255f);
-        navGlass.setTintColorGreen(Color.green(color) / 255f);
-        navGlass.setTintColorBlue(Color.blue(color) / 255f);
-        navGlass.setTintAlpha(.035f);
-        navGlass.setTouchEffectEnabled(true);
-        navGlass.setVisibility(reduceTransparency ? View.GONE : View.VISIBLE);
-        navGlass.setClickable(false);
-        navGlass.setFocusable(false);
-    }
-
-    private android.graphics.drawable.Drawable dockBackground() {
-        GradientDrawable d = new GradientDrawable();
-        float r = dp(22);
-        d.setCornerRadii(new float[]{r, r, r, r, r, r, r, r});
-        if (Build.VERSION.SDK_INT >= 33 && !reduceTransparency) {
-            // The live LiquidGlassView sits above this subtle material base.
-            d.setColor(tint(BLUE, 0x0D));
-            d.setStroke(dp(1), isDarkPalette() ? 0x55FFFFFF : 0xBFFFFFFF);
-        } else {
-            d.setColor(SURFACE);
-            if (!isDarkPalette()) d.setStroke(dp(1), 0xFFE5E5EA);
-        }
         return d;
     }
     private void addAction(LinearLayout parent, Button button, String explanation, int margin) {
