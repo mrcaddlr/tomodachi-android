@@ -962,7 +962,7 @@ final class NativeUi {
         IslandMenuSpinner sharpnessSpinner = new IslandMenuSpinner(activity);
         sharpnessSpinner.setMenuTitle("Choose sharpness");
         sharpnessSpinner.setAdapter(islandMenuAdapter(java.util.Arrays.asList("0 · Natural", "25 · Subtle", "50 · Balanced", "75 · Crisp", "100 · Strong")));
-        sharpnessSpinner.setSelection(Math.max(0, Math.min(4, preferences.getInt("graphics_sharpness", 25) / 25)));
+        sharpnessSpinner.setSelection(Math.max(0, Math.min(4, preferences.getInt("graphics_sharpness", 0) / 25)));
         addTop(graphicsSettings, text("Upscaling sharpness", 13, TEXT, true), 9);
         addTop(graphicsSettings, sharpnessSpinner, 6);
         Button applyGraphics = primary("Apply graphics settings");
