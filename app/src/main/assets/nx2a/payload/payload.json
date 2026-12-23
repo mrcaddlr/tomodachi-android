@@ -1,11 +1,11 @@
 {
- "version": 222,
+ "version": 223,
  "setup": 3,
  "porter_sha": "5efb9bcc460ff69931513d697f863950e47575d6",
  "files": {
   "adb_auto.py": "1bd9b7bc9fba898bc6acbb7eb29a3d4a2ee75427cafb98329ff8fe38ec2232a7",
   "apply_baseline.py": "61bdd9f1ae7538df6b25abb73d9a9fc968eae04ae9c7398d1b0b59e3dd576b6e",
-  "apply_patches.py": "2d278ae999a78c9c7e03e46b905e5f85a775889e62d6557a4696888de83f7920",
+  "apply_patches.py": "f3c0de7f5d1cbad318948d6d753f5dab7c90718f32f1c994fe2eb6b4ebacf948",
   "baseline/BaselineCapture.cs": "71ee5e6a428706fa79a6c6d5320f5ed36f226d737156d8d2e4c0123a532c5413",
   "baseline/BaselineStorage.cs": "5eb2538f3c7ab2eae10f3812b75c7bbc66a88f219f3d81dbcc6566d3269c37de",
   "baseline/BktrBaselinePatch.cs": "4b872614ba9e5d19457f4af14d2e68fb27c71f300ad3a1a40b18b48ca61d5062",
@@ -19,7 +19,10 @@
   "prebuilt.py": "f2da6c2cdf58a7a9c3e1bc80c8de3e57779e9880bceba417c6fec727922f4902",
   "prebuilt_key.py": "7b15021b38f7fcecf4a7d6e016a4a0aaa21c77d8b33dc375338b53fb423999e5",
   "server_state.py": "43eb08dbb456841f78cb56efc902a6642412b07431ae36fc61e4abbe78884802",
-  "webgui/server.py": "d1c89db06c1f1fa27bf207c5270a36f65ac698fbc734760be5ba912eca5f72a6",
-  "webgui/tomodachi_policy.py": "d1bdf0b364c0aa324ed46f40152abd11293448a187fd502da055fea57b48e9bc"
+  "webgui/server.py": "7d4808de2d913048da0bbb05479d2ffe7904d3429a1f3bfe97b252de753acc48",
+  "webgui/tomodachi_policy.py": "d1bdf0b364c0aa324ed46f40152abd11293448a187fd502da055fea57b48e9bc",
+  "vendor/fsr1/ffx_a.h": "f60e2722fcd13989523b9164d776ab382b3692791767f3bf8bb19967f763f3fb",
+  "vendor/fsr1/ffx_fsr1.h": "93c3922362ea7fc99cbcc698ca30c98de4f8c246d1fbb0b09e015ddef38ce3a5",
+  "vendor/fsr1/sr.frag": "bff89b9ea768e8c51cac02e1e04aab9c70b598f125d7dc3278476e2680b4a346"
  }
 }
