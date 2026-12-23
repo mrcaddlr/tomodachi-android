@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 jobs:
   screenshots:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -22,18 +22,15 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          arch: arm64-v8a
+          arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
           script: |
             set -eu
             adb install -r app/build/outputs/apk/debug/*.apk
-            adb shell pm grant org.nx2a.tomodachiport android.permission.READ_EXTERNAL_STORAGE
-            adb shell pm grant org.nx2a.tomodachiport android.permission.WRITE_EXTERNAL_STORAGE
             adb shell run-as org.nx2a.tomodachiport mkdir -p shared_prefs
             adb shell "run-as org.nx2a.tomodachiport sh -c 'echo PG1hcD48Ym9vbGVhbiBuYW1lPSJzZXR1cF9jb21wbGV0ZSIgdmFsdWU9InRydWUiIC8+PHN0cmluZyBuYW1lPSJ0aGVtZSI+bGlnaHQ8L3N0cmluZz48L21hcD4= | base64 -d > shared_prefs/nx2a_ui_preferences.xml'"
-            adb shell "run-as org.nx2a.tomodachiport sh -c 'echo PG1hcD48aW50IG5hbWU9ImJhdHRlcnlfZGVjbGluZWQiIHZhbHVlPSIyIiAvPjwvbWFwPg== | base64 -d > shared_prefs/nx2a.xml'"
             adb shell cmd uimode night no
             mkdir -p "$GITHUB_WORKSPACE/screens"
             python3 - <<'PY'
@@ -73,10 +70,10 @@ jobs:
                                    check=True, stdout=image)
 
             def launch():
-                subprocess.run(["adb", "shell", "monkey", "-p", PACKAGE,
-                                "-c", "android.intent.category.LAUNCHER", "1"],
+                subprocess.run(["adb", "shell", "am", "start", "-n",
+                                PACKAGE + "/.MainActivity", "--ez", "ui_preview", "true"],
                                check=True, stdout=subprocess.DEVNULL)
-                tap_text("Choose game folder", timeout=300)
+                tap_text("Choose game folder", timeout=60)
 
             # Light theme: Build, Advanced, Graphics, Environment and Settings.
             launch()
