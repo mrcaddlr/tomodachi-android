@@ -45,28 +45,44 @@ def _has_pack_manifest(path: Path) -> bool:
     """Recognize a complete update-ready pack, not merely a surviving manifest file.
 
     Recovery may delete an old backup only when the primary pack has its manifest,
-    RomFS, rewritten main executable, and raw-section baseline. Reject symlinks for
-    the manifest and required files so a dangling or redirected path is not treated
-    as a valid transaction result.
+    RomFS, rewritten main executable, and complete raw-section baseline. Reject
+    symlinks for required entries so redirected paths cannot validate a transaction.
     """
     try:
         path = Path(path)
         manifest_path = path / "nx2a-data.json"
         main_module = path / "mods" / "main"
-        baseline_map = path / "baseline" / "extents.json"
+        baseline = path / "baseline"
+        baseline_map = baseline / "extents.json"
+        metadata = baseline / "metadata.bin"
+        header = baseline / "nca_header.bin"
+        if not (
+            path.is_dir() and not path.is_symlink()
+            and manifest_path.is_file() and not manifest_path.is_symlink()
+            and (path / "RomFS").is_dir() and not (path / "RomFS").is_symlink()
+            and main_module.is_file() and not main_module.is_symlink()
+            and baseline.is_dir() and not baseline.is_symlink()
+            and baseline_map.is_file() and not baseline_map.is_symlink()
+            and metadata.is_file() and not metadata.is_symlink()
+            and header.is_file() and not header.is_symlink()
+            and header.stat().st_size == 0xC00
+        ):
+            return False
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        mapping = json.loads(baseline_map.read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict) or not isinstance(mapping, dict):
+            return False
+        title_id = str(manifest.get("title_id") or "").strip().upper()
+        nca = mapping.get("nca")
         return (
-            path.is_dir()
-            and not path.is_symlink()
-            and manifest_path.is_file()
-            and not manifest_path.is_symlink()
-            and (path / "RomFS").is_dir()
-            and not (path / "RomFS").is_symlink()
-            and main_module.is_file()
-            and not main_module.is_symlink()
-            and baseline_map.is_file()
-            and not baseline_map.is_symlink()
-            and isinstance(json.loads(manifest_path.read_text(encoding="utf-8")), dict)
-            and bool(json.loads(manifest_path.read_text(encoding="utf-8")).get("title_id"))
+            len(title_id) == 16
+            and all(char in "0123456789ABCDEF" for char in title_id)
+            and mapping.get("format") == 2
+            and isinstance(mapping.get("rawSize"), int)
+            and not isinstance(mapping.get("rawSize"), bool)
+            and mapping["rawSize"] > 0
+            and isinstance(nca, dict)
+            and str(nca.get("titleId") or "").strip().upper() == title_id
         )
     except (OSError, ValueError, TypeError):
         return False
