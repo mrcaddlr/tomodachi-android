@@ -947,7 +947,7 @@ def ver(d):
 
 
 def configure_renderer_diagnostics(raw_path, enabled, allowed_roots=None):
-    """Safely add or remove the one-shot Vulkan render-pass trace in a validated Tomodachi data pack."""
+    """Safely add or remove Vulkan pass-map and NVN timestamp-caller diagnostics."""
     if not isinstance(raw_path, str) or not raw_path.strip():
         raise ValueError('Choose the Tomodachi data-pack folder first.')
     if not isinstance(enabled, bool):
@@ -994,24 +994,34 @@ def configure_renderer_diagnostics(raw_path, enabled, allowed_roots=None):
     except (OSError, UnicodeError) as error:
         raise ValueError(f'env.txt could not be read: {error}')
 
-    marker = '# Tomodachi Android renderer capture'
+    owned = {
+        '# Tomodachi Android renderer capture': r'\s*DM_VK_TRACE_PASS\s*=\s*-2\s*',
+        '# Tomodachi Android GPU timestamp capture': r'\s*DM_NVN_TS_CALLER\s*=\s*0x0\s*',
+    }
     rows = []
-    skip_owned_value = False
+    skip_owned_value = None
     for line in previous.splitlines():
-        if line.strip() == marker:
-            skip_owned_value = True
+        marker = line.strip()
+        if marker in owned:
+            skip_owned_value = owned[marker]
             continue
-        if skip_owned_value:
-            skip_owned_value = False
-            if re.fullmatch(r'\s*DM_VK_TRACE_PASS\s*=\s*-2\s*', line):
+        if skip_owned_value is not None:
+            expected = skip_owned_value
+            skip_owned_value = None
+            if re.fullmatch(expected, line):
                 continue
         rows.append(line)
     if enabled:
-        rows.extend((marker, 'DM_VK_TRACE_PASS=-2'))
+        rows.extend((
+            '# Tomodachi Android renderer capture',
+            'DM_VK_TRACE_PASS=-2',
+            '# Tomodachi Android GPU timestamp capture',
+            'DM_NVN_TS_CALLER=0x0',
+        ))
     updated = ('\n'.join(rows).rstrip('\n') + '\n') if rows else ''
     if updated == previous:
         return {'ok': True, 'enabled': enabled, 'changed': False,
-                'message': 'Renderer capture is already ' + ('prepared.' if enabled else 'disabled.'),
+                'message': 'Renderer and GPU timestamp diagnostics are already ' + ('prepared.' if enabled else 'disabled.'),
                 'path': str(env_file)}
     if not updated and not env_file.exists():
         return {'ok': True, 'enabled': False, 'changed': False,
@@ -1035,8 +1045,8 @@ def configure_renderer_diagnostics(raw_path, enabled, allowed_roots=None):
             pass
         raise ValueError(f'Could not safely update env.txt: {error}')
     return {'ok': True, 'enabled': enabled, 'changed': True, 'path': str(env_file),
-            'message': ('One-submission Vulkan render-pass capture prepared. Copy this updated data pack to the installed game before launching.'
-                        if enabled else 'Renderer capture disabled. Copy this updated data pack to the installed game to remove the setting.')}
+            'message': ('One-submission Vulkan pass map and GPU timestamp caller capture prepared. Copy this updated data pack to the installed game before launching.'
+                        if enabled else 'Renderer and GPU timestamp diagnostics disabled. Copy this updated data pack to the installed game to remove the settings.')}
 
 
 class H(BaseHTTPRequestHandler):
