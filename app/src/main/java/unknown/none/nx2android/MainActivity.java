@@ -430,6 +430,8 @@ public class MainActivity extends Activity {
      */
     private String friendlySetupStage(String snapshot) {
         String log = snapshot == null ? "" : snapshot.toLowerCase(java.util.Locale.ROOT);
+        if (log.contains("a local porter service is already using port"))
+            return "A previous local service is still active. Force-stop Tomodachi Android, then reopen it.";
         if (log.contains("error:") || ProotService.failed)
             return "Setup couldn't finish. Open the technical log for details.";
         if (log.contains("[setup] finished"))
