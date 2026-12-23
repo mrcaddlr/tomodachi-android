@@ -4,11 +4,18 @@
 
 The pinned nx2android renderer already contains a generic Vulkan presentation upscaler. It is not a Tomodachi-specific patch. The current implementation uses **Snapdragon Game Super Resolution (SGSR) 1.0**, an edge-direction spatial filter, in the shared Vulkan present pass.
 
-That is useful image reconstruction, but it does **not** currently provide the performance feature requested for this project: rendering the game's 3D scene at a lower internal resolution and reconstructing it to the display resolution. The current pass receives the game's already-rendered output and enlarges it during presentation. It cannot recover the GPU time already spent rendering that output.
+The pinned renderer also contains two selective dynamic-resolution mechanisms, but neither is a proven universal solution for Tomodachi Life:
 
-Therefore, simply exposing the existing `sr` switch in the Android app's Advanced → Graphics settings would make the setting easier to reach and potentially universal across games, but it would not create the expected FPS gains.
+- `DM_RENDER_SCALE` changes the size of 3D views for games with explicit render-scale stubs. The pinned source documents stubs for Tears of the Kingdom and Breath of the Wild.
+- `DM_DYN_SCALE` can steer a game's own dynamic-resolution controller by changing the GPU clock values it reads. This only helps games whose engine measures GPU time through NVN counter timestamps and uses those measurements to adjust resolution. The pinned source specifically documents Pokémon Scarlet and Violet as examples.
+
+Those mechanisms are title/engine-dependent. The app does not currently expose either setting, and Tomodachi Life has not yet been verified to contain a compatible dynamic-resolution controller or render-scale stub. The shared SGSR pass still receives the game's already-rendered output and enlarges it during presentation. It cannot recover GPU time already spent rendering that output.
+
+Therefore, exposing only the existing `sr` switch would improve image reconstruction when enlarging the frame, but would not create the expected FPS gains. Enabling `DM_DYN_SCALE` without first confirming the game's timestamp-driven controller could also have no effect or disturb frame pacing.
 
 ## What exists in the pinned renderer
+
+In addition to SGSR presentation, `nxnative/dm/gfx/nvn/hle_nvn.c` implements `DM_DYN_SCALE` and `nxnative/dm/host/loader.c` reads `DM_RENDER_SCALE`. The former steers supported engines' own dynamic-resolution controllers; the latter writes a scale value into a shared state page consumed by games with render-scale stubs. The pinned source's comments identify Zelda BOTW/TOTK for the stubs and Pokémon Scarlet/Violet for timestamp-driven engine steering. These are not generic render-target scaling and do not establish compatibility with Tomodachi Life.
 
 Source revision: `shirai91/nx2android @ 5efb9bcc460ff69931513d697f863950e47575d6`.
 
@@ -127,4 +134,4 @@ After collecting the log, use **Disable capture** in the Advanced → Graphics p
 
 ## Current status
 
-**Research only. No internal render-resolution reduction is implemented.** The pinned upstream SGSR 1.0 presentation upscaler exists, but it is not the requested performance-oriented render-scale feature. The next engineering milestone is renderer instrumentation and target classification, not adding another Graphics setting that only enables the existing presentation filter.
+**Research only for Tomodachi Life.** The pinned upstream renderer has SGSR presentation plus selective dynamic-resolution support for particular engines/games. The app does not expose those controls, and no evidence yet confirms that Tomodachi Life has a compatible render-scale stub or timestamp-driven dynamic-resolution controller. A Tomodachi performance mode therefore remains unimplemented. The next engineering milestone is to capture this game's render-pass map and NVN timestamp consumers, then determine whether the existing engine-steering path applies or a new renderer-level target-scaling path is required.
