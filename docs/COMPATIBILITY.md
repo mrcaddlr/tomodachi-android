@@ -6,13 +6,13 @@ The pinned porter contains the game profile at `nxnative/dm/games/010051F0207B20
 
 The upstream profile records a playable test on a Lenovo Legion Y700 (TB322FC), Snapdragon 8 Elite, Adreno 830, Android 16. It reports 60 FPS during the tested island and Mii-creation sequence. That is a result on that device, not proof of compatibility on other GPUs.
 
-## Primary target: Galaxy Z Fold6
+## Hardware coverage
 
-The primary target is the Samsung Galaxy Z Fold6 with Snapdragon 8 Gen 3 and Adreno 750.
+The project targets ARM64 Android devices with a compatible Vulkan implementation. GPU-driver selection and compatibility must be based on detected hardware and verified driver metadata, not on one handset or a hardcoded preferred library.
 
-The inherited Android front end includes a title-specific compatibility rule for Tomodachi on Adreno 7xx. In Auto driver mode, it can select an installed compatible Turnip driver for this title to work around a reported Adreno compute-pipeline crash. This does not replace Android's system Vulkan driver.
+The inherited Android frontend currently contains a title-specific Adreno 7xx workaround for a reported compute-pipeline crash. Treat it as a compatibility rule to validate, not as a universal recommendation. It does not replace Android's system Vulkan driver, and it does not establish that the game boots, renders correctly or sustains 60 FPS.
 
-Treat this as a workaround to test, not a guarantee. Driver installation does not prove the game boots, renders correctly or sustains 60 FPS. Do not mark the Fold6 playable until on-device checks confirm it.
+The Lenovo Legion Y700 result above is the only performance result currently documented by the pinned upstream profile. Other devices remain unverified until tested.
 
 ## Required device test sequence
 
