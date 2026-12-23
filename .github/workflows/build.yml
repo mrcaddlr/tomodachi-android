@@ -75,12 +75,7 @@ jobs:
           print('Pinned Tomodachi profile identity and version passed')
           PY
           python3 app/src/main/assets/nx2a/payload/apply_patches.py /tmp/nx2a-upstream
-      - name: Verify payload patches against current upstream main
-        run: |
-          mkdir -p /tmp/nx2a-upstream-main
-          curl --retry 3 --retry-all-errors --retry-delay 2 -fsSL "https://codeload.github.com/shirai91/nx2android/tar.gz/refs/heads/main" | tar -xz --strip-components=1 -C /tmp/nx2a-upstream-main
-          echo "Validating porter upstream main"
-          python3 app/src/main/assets/nx2a/payload/apply_patches.py /tmp/nx2a-upstream-main
+      # The porter revision is pinned in payload.json. Do not gate releases on a moving upstream main.
       - name: Run tar extractor tests (JVM)
         run: |
           set -eu
