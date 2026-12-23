@@ -425,7 +425,7 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Keep raw installer output in the expandable diagnostics panel. The main
+     * Keep raw installer output in the dedicated diagnostics dialog. The main
      * onboarding status should describe the task, not expose apt/pip internals.
      */
     private String friendlySetupStage(String snapshot) {
@@ -458,6 +458,7 @@ public class MainActivity extends Activity {
             if (ProotService.ready) {
                 if (!loadedToken.equals(ProotService.token)) {
                     loadedToken = ProotService.token;
+                    if (technicalLogDialog != null) technicalLogDialog.dismiss();
                     setContentView(nativeUi.create());
                 }
             } else {
