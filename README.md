@@ -203,6 +203,7 @@ GitHub Actions is the reference build path because it prepares the native proot 
 | `docs/COMPATIBILITY.md` | Device compatibility and test requirements |
 | `docs/COPY_DATA.md` | Manual data-pack transfer instructions |
 | `docs/UPSCALING.md` | Renderer upscaling investigation |
+| `docs/PORTER_PERFORMANCE.md` | Porter bottlenecks, caches and parallel build strategy |
 | `.github/workflows/build.yml` | Validation, APK build and alpha publishing |
 
 ## Credits and licensing
