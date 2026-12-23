@@ -85,7 +85,7 @@ final class NativeUi {
     private String selectedGameFolder = "";
     private boolean autoDriverInstallStarted = false;
     private CheckBox customIdentity;
-    private CheckBox touch, fps60, experimental, install, replaceSigner, keepWork;
+    private CheckBox touch, fps60, install, replaceSigner, keepWork;
     private TextView buildStage, buildPercent, buildElapsed, buildFiles, buildLog, healthText, setupSummary, setupDetails, outputText, shizukuText, deviceStatus, deviceOutput;
     private ProgressBar setupProgress;
     private LinearLayout setupCheckList;
@@ -814,7 +814,6 @@ final class NativeUi {
         browsePortOutput.setOnClickListener(v -> activity.pickNativePath("port_output", true));
         advancedBody.addView(buildOptions);
 
-        experimental = check("Experimental port (unsupported profiles)");
         replaceSigner = check("Replace APK signer when needed");
         keepWork = check("Keep temporary build files");
         LinearLayout driverShortcut = card();
@@ -824,8 +823,6 @@ final class NativeUi {
         addTop(driverShortcut, openDrivers, 9);
         openDrivers.setOnClickListener(v -> showPage("drivers"));
         advancedBody.addView(driverShortcut);
-        addTop(advancedBody, text("Compatibility", 15, TEXT, true), 12);
-        advancedBody.addView(checkRow(experimental, "Allows unsupported or experimental game profiles. Compatibility and stability are not guaranteed."));
         advancedBody.addView(checkRow(replaceSigner, "Re-signs the output APK when its existing signing configuration prevents installation."));
         addTop(advancedBody, text("Build files", 15, TEXT, true), 9);
         advancedBody.addView(checkRow(keepWork, "Keeps intermediate files after the port finishes. Uses additional storage and can help with troubleshooting."));
@@ -1552,7 +1549,6 @@ final class NativeUi {
             if (portOutput != null && portOutput.getText().length() > 0) options.put("out", portOutput.getText().toString().trim());
             options.put("touch", touch.isChecked());
             options.put("fps60", fps60.isChecked());
-            options.put("experimental", experimental.isChecked());
             options.put("install", install.isChecked());
             options.put("replace_signer", replaceSigner.isChecked());
             options.put("keep_work", keepWork.isChecked());
@@ -1566,10 +1562,6 @@ final class NativeUi {
             JSONObject driverAdvice = checked.optJSONObject("driver_advice");
             if (driverAdvice != null && "auto".equals(selectedDriverMode()) && driverStatus != null)
                 driverStatus.setText(driverAdvice.optString("reason", "Automatic driver selection will use the game profile."));
-            if (checked.optBoolean("experimental") && !experimental.isChecked()) {
-                toast("No Android profile is available. Enable Experimental to attempt this port.");
-                return;
-            }
             if (checked.optBoolean("derived") && preferences.getBoolean("confirm_mismatch", true)) {
                 new android.app.AlertDialog.Builder(activity)
                         .setTitle("Version mismatch")
@@ -1615,7 +1607,6 @@ final class NativeUi {
         }
         if (touch != null) touch.setChecked(p.getBoolean("touch", false));
         if (fps60 != null) fps60.setChecked(p.getBoolean("fps60", false));
-        if (experimental != null) experimental.setChecked(p.getBoolean("experimental", false));
         if (install != null) install.setChecked(p.getBoolean("install", false));
         if (replaceSigner != null) replaceSigner.setChecked(p.getBoolean("replace_signer", false));
         if (keepWork != null) keepWork.setChecked(p.contains("keep_work") ? p.getBoolean("keep_work", false) : preferences.getBoolean("default_keep_work", false));
@@ -1628,7 +1619,6 @@ final class NativeUi {
         if (vulkan != null) vulkan.addTextChangedListener(watcher("vulkan"));
         persistToggle(touch, "touch", false);
         persistToggle(fps60, "fps60", false);
-        persistToggle(experimental, "experimental", false);
         persistToggle(install, "install", false);
         persistToggle(replaceSigner, "replace_signer", false);
         persistToggle(keepWork, "keep_work", preferences.getBoolean("default_keep_work", false));
