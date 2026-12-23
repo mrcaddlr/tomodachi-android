@@ -1406,6 +1406,11 @@ final class NativeUi {
     }
 
     private void startDataPackUpdate() {
+        if (!setupComplete) {
+            toast("Finish the one-time setup before updating game data.");
+            showPage("setup");
+            return;
+        }
         String pack = updateDataFolder == null ? "" : updateDataFolder.getText().toString().trim();
         String update = updateNspFile == null ? "" : updateNspFile.getText().toString().trim();
         if (pack.isEmpty()) { toast("Choose your existing data pack first."); return; }
