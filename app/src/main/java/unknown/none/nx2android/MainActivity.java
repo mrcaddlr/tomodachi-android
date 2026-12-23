@@ -122,8 +122,8 @@ public class MainActivity extends Activity {
         int p = (int) (density + 0.5f);
         boolean dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        int bg = dark ? 0xFF000000 : 0xFFF2F2F7, ink = dark ? 0xFFF5F5F7 : 0xFF1C1C1E, muted = dark ? 0xFFA1A1A6 : 0xFF6E6E73;
-        int accent = 0xFF007AFF;
+        int bg = dark ? 0xFF1C2330 : 0xFFFFF9E8, ink = dark ? 0xFFF8F6EB : 0xFF303E42, muted = dark ? 0xFFB7C5C6 : 0xFF687C7B;
+        int accent = dark ? 0xFF74CDD8 : 0xFF49AEBE;
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(bg);
 
@@ -141,14 +141,14 @@ public class MainActivity extends Activity {
         LinearLayout brandRow = new LinearLayout(this);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView mark = new TextView(this);
-        mark.setText("nx");
+        mark.setText("TL");
         mark.setTextColor(0xFFFFFFFF);
         mark.setTextSize(20);
         mark.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         mark.setGravity(Gravity.CENTER);
         GradientDrawable markBg = new GradientDrawable();
         markBg.setColor(accent);
-        markBg.setCornerRadius(15*p);
+        markBg.setCornerRadius(19*p);
         mark.setBackground(markBg);
         brandRow.addView(mark, new LinearLayout.LayoutParams(54*p, 54*p));
         TextView brand = new TextView(this);
@@ -162,7 +162,7 @@ public class MainActivity extends Activity {
         content.addView(brandRow);
 
         TextView title = new TextView(this);
-        title.setText(firstRun ? "Let’s get Tomodachi Life\nready to build" : "Starting Tomodachi Android");
+        title.setText(firstRun ? "Let’s get your island\nready to build" : "Getting your island ready");
         title.setTextColor(ink);
         title.setTextSize(firstRun ? 30 : 28);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -174,8 +174,8 @@ public class MainActivity extends Activity {
 
         TextView subtitle = new TextView(this);
         subtitle.setText(firstRun
-                ? "We’re preparing the Linux workspace, Android NDK, and phone-ready .NET tools. This one-time setup gets your build environment ready."
-                : "Loading your build environment and starting the local services.");
+                ? "This is a one-time setup. We’ll prepare the tools the app needs, then you can choose your game and build it."
+                : "Getting the build tools ready. Your saved game files will stay where they are.");
         subtitle.setTextColor(muted);
         subtitle.setTextSize(14);
         subtitle.setGravity(Gravity.START);
@@ -189,14 +189,14 @@ public class MainActivity extends Activity {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(18*p, 18*p, 18*p, 18*p);
         GradientDrawable panelBg = new GradientDrawable();
-        panelBg.setColor(dark ? 0xFF1C1C1E : 0xFFFFFFFF);
-        panelBg.setCornerRadius(18*p);
+        panelBg.setColor(dark ? 0xFF2A3443 : 0xFFFFFFFA);
+        panelBg.setCornerRadius(23*p);
         panel.setBackground(panelBg);
         panel.setElevation(0f);
         content.addView(panel, new LinearLayout.LayoutParams(-1, -2));
 
         TextView eyebrow = new TextView(this);
-        eyebrow.setText(firstRun ? "FIRST-TIME INSTALLATION" : "WORKSPACE");
+        eyebrow.setText(firstRun ? "ONE-TIME SETUP" : "TOMODACHI WORKSPACE");
         eyebrow.setTextColor(accent);
         eyebrow.setTextSize(10);
         eyebrow.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -204,7 +204,7 @@ public class MainActivity extends Activity {
         panel.addView(eyebrow);
 
         TextView panelTitle = new TextView(this);
-        panelTitle.setText(firstRun ? "Preparing your workspace" : "Opening your workspace");
+        panelTitle.setText(firstRun ? "Getting everything ready" : "Opening your island workshop");
         panelTitle.setTextColor(ink);
         panelTitle.setTextSize(18);
         panelTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -228,11 +228,11 @@ public class MainActivity extends Activity {
 
         if (firstRun) {
             String[][] steps = {
-                    {"01", "Prepare the Linux workspace"},
-                    {"02", "Install Python and system packages"},
-                    {"03", "Install the Android NDK"},
-                    {"04", "Install phone-ready .NET tools"},
-                    {"05", "Start the Tomodachi Android workspace"}
+                    {"01", "Prepare the build space"},
+                    {"02", "Install the tools the app needs"},
+                    {"03", "Prepare Android build support"},
+                    {"04", "Set up the game builder"},
+                    {"05", "Open your Tomodachi workshop"}
             };
             for (String[] step : steps) {
                 LinearLayout row = new LinearLayout(this);
