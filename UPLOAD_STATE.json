@@ -1,1 +1,8 @@
-{}
+{
+  ".github/workflows/build.yml": "02706c08f8cf42e16987596910d5609cfe1df0b2",
+  ".github/workflows/ui-screenshots.yml": "3b68a0e24eaa6453703839470e370ab1f00daa7a",
+  ".gitignore": "0b3924081ad37bec93b0e0340173adde47df109a",
+  "app/build.gradle": "80f3b492903ccaf0c0c55dbb30a440919ebb325b",
+  "app/src/main/AndroidManifest.xml": "51034a9f17cb3395926dd906f6e3814b9094f81e",
+  "app/src/main/assets/nx2a/launcher.py": "99c09d0f85ec4b2ccb00c2e0e4d61d47bdfc84c0"
+}
