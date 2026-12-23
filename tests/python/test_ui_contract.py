@@ -7,6 +7,7 @@ UI = ROOT / "app/src/main/java/unknown/none/nx2android/NativeUi.java"
 GRADLE = ROOT / "app/build.gradle"
 README = ROOT / "README.md"
 MAIN_ACTIVITY = ROOT / "app/src/main/java/unknown/none/nx2android/MainActivity.java"
+PROOT_SERVICE = ROOT / "app/src/main/java/unknown/none/nx2android/ProotService.java"
 SCREENSHOTS = ROOT / ".github/workflows/ui-screenshots.yml"
 
 
@@ -17,6 +18,7 @@ class TomodachiUiContractTests(unittest.TestCase):
         cls.gradle = GRADLE.read_text(encoding="utf-8")
         cls.readme = README.read_text(encoding="utf-8")
         cls.main_activity = MAIN_ACTIVITY.read_text(encoding="utf-8")
+        cls.proot_service = PROOT_SERVICE.read_text(encoding="utf-8")
         cls.screenshots = SCREENSHOTS.read_text(encoding="utf-8")
 
     def test_primary_build_screen_contains_the_island_hero_and_simple_flow(self):
@@ -85,6 +87,23 @@ class TomodachiUiContractTests(unittest.TestCase):
         self.assertIn("updateTechnicalLogDialog(snapshot)", self.main_activity)
         self.assertIn('setNeutralButton("Copy log"', self.main_activity)
         self.assertNotIn("logLp = new LinearLayout.LayoutParams(-1, 150*p)", self.main_activity)
+
+    def test_local_api_session_survives_service_restarts(self):
+        self.assertIn('new File(getFilesDir(), "nx2a-server.token")', self.proot_service)
+        self.assertIn("loadOrCreateServerToken()", self.proot_service)
+        self.assertIn('saved.matches("[0-9a-f]{48}")', self.proot_service)
+        self.assertIn("token = loadOrCreateServerToken();", self.proot_service)
+
+    def test_local_api_plain_text_errors_do_not_leak_json_parser_exceptions(self):
+        request = self.ui.split("private void request(", 1)[1].split(
+            "private LinearLayout card()", 1
+        )[0]
+        self.assertIn('connection.setRequestProperty("Accept", "application/json")', request)
+        self.assertIn("HTTP_FORBIDDEN", request)
+        self.assertIn('"forbidden".equalsIgnoreCase(response)', request)
+        self.assertIn("The local setup service rejected this app session.", request)
+        self.assertIn("connection.disconnect()", request)
+        self.assertNotIn("new JSONObject(data.length() == 0 ? \"{}\" : data.toString())", request)
 
     def test_screenshot_workflow_captures_light_and_dark_app_screens(self):
         self.assertIn("android-actions/setup-android", self.screenshots)
