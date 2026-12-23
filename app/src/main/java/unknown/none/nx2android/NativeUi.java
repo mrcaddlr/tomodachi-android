@@ -2261,28 +2261,57 @@ final class NativeUi {
     }
     private void request(String path, JSONObject body, java.util.function.Consumer<JSONObject> done) {
         io.execute(() -> {
-            JSONObject result;
+            JSONObject result = new JSONObject();
+            HttpURLConnection connection = null;
             try {
-                HttpURLConnection c = (HttpURLConnection)new URL("http://127.0.0.1:" + ProotService.PORT + path).openConnection();
-                c.setConnectTimeout(5000); c.setReadTimeout(path.equals("/api/repair") || path.equals("/api/drivers/download") ? 180000 : path.equals("/api/doctor") ? 60000 : 20000);
-                c.setRequestProperty("Cookie", "nx2a=" + ProotService.token);
+                connection = (HttpURLConnection)new URL("http://127.0.0.1:" + ProotService.PORT + path).openConnection();
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(path.equals("/api/repair") || path.equals("/api/drivers/download") ? 180000 : path.equals("/api/doctor") ? 60000 : 20000);
+                connection.setRequestProperty("Accept", "application/json");
+                connection.setRequestProperty("Cookie", "nx2a=" + ProotService.token);
                 if (body != null) {
-                    c.setRequestMethod("POST"); c.setDoOutput(true);
-                    c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    connection.setRequestMethod("POST");
+                    connection.setDoOutput(true);
+                    connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
                     byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
-                    c.setFixedLengthStreamingMode(bytes.length);
-                    try (OutputStream out = c.getOutputStream()) { out.write(bytes); }
+                    connection.setFixedLengthStreamingMode(bytes.length);
+                    try (OutputStream out = connection.getOutputStream()) { out.write(bytes); }
                 }
-                InputStream stream = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream();
+
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
                 StringBuilder data = new StringBuilder();
                 if (stream != null) try (BufferedReader br = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                    String line; while ((line = br.readLine()) != null) data.append(line);
+                    String line;
+                    while ((line = br.readLine()) != null) data.append(line).append('\n');
                 }
-                result = new JSONObject(data.length() == 0 ? "{}" : data.toString());
-                c.disconnect();
+                String response = data.toString().trim();
+                if (!response.isEmpty()) {
+                    try {
+                        result = new JSONObject(response);
+                    } catch (org.json.JSONException malformed) {
+                        String message;
+                        if (status == HttpURLConnection.HTTP_FORBIDDEN && "forbidden".equalsIgnoreCase(response)) {
+                            message = "The local setup service rejected this app session. Restart Tomodachi Android to reconnect, then reload Build tools.";
+                        } else if (status == HttpURLConnection.HTTP_NOT_FOUND) {
+                            message = "The local setup service does not recognize this request. Restart Tomodachi Android to refresh its components.";
+                        } else {
+                            String detail = response.length() > 240 ? response.substring(0, 240) + "…" : response;
+                            message = "The local service returned an unreadable response (HTTP " + status + "). " + detail;
+                        }
+                        result = new JSONObject();
+                        result.put("error", message);
+                    }
+                } else if (status >= 400) {
+                    result.put("error", "The local service returned HTTP " + status + " without an error message.");
+                }
             } catch (Exception e) {
                 result = new JSONObject();
-                try { result.put("error", e.getMessage() == null ? e.toString() : e.getMessage()); } catch (Exception ignored) { }
+                try {
+                    result.put("error", e.getMessage() == null ? e.toString() : e.getMessage());
+                } catch (org.json.JSONException ignored) { }
+            } finally {
+                if (connection != null) connection.disconnect();
             }
             JSONObject finalResult = result;
             main.post(() -> { if (done != null) done.accept(finalResult); });
