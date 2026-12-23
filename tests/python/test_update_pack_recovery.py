@@ -30,7 +30,7 @@ class UpdatePackRecoveryTests(unittest.TestCase):
         (path / "baseline").mkdir()
         (path / "mods" / "main").write_bytes(b"arm64 main")
         (path / "baseline" / "metadata.bin").write_bytes(b"metadata")
-        (path / "baseline" / "nca_header.bin").write_bytes(b"\\x00" * 0xC00)
+        (path / "baseline" / "nca_header.bin").write_bytes(b"\x00" * 0xC00)
         (path / "baseline" / "extents.json").write_text(
             json.dumps({
                 "format": 2,
@@ -62,7 +62,7 @@ class UpdatePackRecoveryTests(unittest.TestCase):
         (self.pack / "baseline").mkdir()
         (self.pack / "mods" / "main").write_bytes(b"main")
         (self.pack / "baseline" / "metadata.bin").write_bytes(b"metadata")
-        (self.pack / "baseline" / "nca_header.bin").write_bytes(b"\\x00" * 0xC00)
+        (self.pack / "baseline" / "nca_header.bin").write_bytes(b"\x00" * 0xC00)
         (self.pack / "baseline" / "extents.json").write_text(
             json.dumps({"format": 2, "rawSize": 1, "nca": {"titleId": "010051F0207B2000"}}),
             encoding="utf-8",
