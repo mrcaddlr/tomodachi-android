@@ -59,9 +59,6 @@ class NormPathTests(unittest.TestCase):
         self.assertEqual(self.server.norm_path("/storage/1234-ABCD/games"), "/storage/1234-ABCD/games")
         self.assertEqual(self.server.norm_path("/sdcardx/y"), "/sdcardx/y")
 
-if __name__ == "__main__":
-    unittest.main()
-
 class RendererDiagnosticsTests(unittest.TestCase):
     def setUp(self):
         self.server = load_server()
@@ -132,6 +129,7 @@ class RendererDiagnosticsTests(unittest.TestCase):
 
     def test_path_outside_shared_storage_root_is_rejected(self):
         with self.assertRaises(ValueError):
-            self.server.configure_renderer_diagnostics(str(self.pack), True, allowed_roots=[self.root.parent])
+            self.server.configure_renderer_diagnostics(str(self.pack), True, allowed_roots=[self.root / 'outside-root'])
 
-
+if __name__ == "__main__":
+    unittest.main()
