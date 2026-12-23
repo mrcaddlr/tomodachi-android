@@ -134,8 +134,8 @@ See [the upscaling architecture investigation](docs/UPSCALING.md) for the existi
 The remaining development work is intentionally ordered as follows:
 
 1. **Internal-resolution scaling:** implement a safe renderer-level path for compatible scene targets. Keep native resolution as the fallback.
-2. **Graphics configuration:** finish app-level graphics preferences and SGSR integration without requiring a re-port.
-3. **Porting-pipeline efficiency:** continue reducing repeated setup and staging work while preserving the existing incremental build caches.
+2. **Graphics configuration:** the SGSR toggle, sharpness controls, saved defaults and automatic application to new ports are now integrated. Expand the controls as shared-renderer support grows.
+3. **Porting-pipeline efficiency:** unchanged game-file staging links are now reused; continue reducing repeated setup and staging work while preserving the existing incremental build caches.
 4. **Advanced graphics:** add further rendering and frame-pacing improvements only where the shared renderer can support them safely.
 5. **Game data management:** handle this after the graphics and porting work above. It is the final development milestone.
 
