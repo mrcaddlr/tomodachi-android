@@ -1,0 +1,100 @@
+"""Crash-recovery regression tests for in-place data-pack updates."""
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "app/src/main/assets/nx2a/payload/baseline/update_pack.py"
+SPEC = importlib.util.spec_from_file_location("nx2a_update_pack", SOURCE)
+UPDATE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(UPDATE)
+
+
+class UpdatePackRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="nx2a-update-recovery-")
+        self.root = Path(self.temp.name)
+        self.pack = self.root / "game-data"
+        self.backup = self.root / "game-data.update.previous"
+        self.stage = self.root / "game-data.update.partial"
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def make_pack(self, path):
+        path.mkdir(parents=True)
+        (path / "RomFS").mkdir()
+        (path / "mods").mkdir()
+        (path / "baseline").mkdir()
+        (path / "mods" / "main").write_bytes(b"arm64 main")
+        (path / "baseline" / "extents.json").write_text('{"format":2}', encoding="utf-8")
+        (path / "nx2a-data.json").write_text(
+            json.dumps({"title_id": "010051F0207B2000"}), encoding="utf-8"
+        )
+        return path
+
+    def test_manifest_alone_is_not_a_complete_pack(self):
+        self.pack.mkdir()
+        (self.pack / "nx2a-data.json").write_text(
+            '{"title_id":"010051F0207B2000"}', encoding="utf-8"
+        )
+        self.assertFalse(UPDATE._has_pack_manifest(self.pack))
+
+    def test_complete_pack_is_recognized(self):
+        self.make_pack(self.pack)
+        self.assertTrue(UPDATE._has_pack_manifest(self.pack))
+
+    def test_symlinked_manifest_is_not_recognized(self):
+        self.pack.mkdir()
+        (self.pack / "RomFS").mkdir()
+        (self.pack / "mods").mkdir()
+        (self.pack / "baseline").mkdir()
+        (self.pack / "mods" / "main").write_bytes(b"main")
+        (self.pack / "baseline" / "extents.json").write_text("{}", encoding="utf-8")
+        external = self.root / "outside.json"
+        external.write_text('{"title_id":"010051F0207B2000"}', encoding="utf-8")
+        (self.pack / "nx2a-data.json").symlink_to(external)
+        self.assertFalse(UPDATE._has_pack_manifest(self.pack))
+
+    def test_missing_primary_restores_previous_pack_and_discards_partial(self):
+        self.make_pack(self.backup)
+        self.stage.mkdir()
+        (self.stage / "incomplete").write_text("partial")
+        result = UPDATE.recover_interrupted_update(self.pack)
+        self.assertIn("restored previous", result)
+        self.assertTrue(UPDATE._has_pack_manifest(self.pack))
+        self.assertFalse(self.backup.exists())
+        self.assertFalse(self.stage.exists())
+
+    def test_invalid_primary_is_preserved_before_previous_pack_is_restored(self):
+        self.pack.mkdir()
+        (self.pack / "broken.txt").write_text("keep for inspection")
+        self.make_pack(self.backup)
+        UPDATE.recover_interrupted_update(self.pack)
+        self.assertTrue(UPDATE._has_pack_manifest(self.pack))
+        self.assertTrue((self.root / "game-data.update.incomplete" / "broken.txt").is_file())
+
+    def test_valid_primary_allows_stale_backup_cleanup(self):
+        self.make_pack(self.pack)
+        self.make_pack(self.backup)
+        self.stage.mkdir()
+        UPDATE.recover_interrupted_update(self.pack)
+        self.assertTrue(UPDATE._has_pack_manifest(self.pack))
+        self.assertFalse(self.backup.exists())
+        self.assertFalse(self.stage.exists())
+
+    def test_unrecognized_primary_and_backup_are_preserved(self):
+        self.pack.mkdir()
+        self.backup.mkdir()
+        self.stage.mkdir()
+        with self.assertRaises(RuntimeError):
+            UPDATE.recover_interrupted_update(self.pack)
+        self.assertTrue(self.pack.exists())
+        self.assertTrue(self.backup.exists())
+        self.assertTrue(self.stage.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
