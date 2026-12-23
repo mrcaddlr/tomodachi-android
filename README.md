@@ -107,7 +107,7 @@ For manual transfer instructions and troubleshooting, see [Copying game data](do
 
 ## Graphics and upscaling
 
-The pinned renderer already includes **SGSR 1.0**, a shared Vulkan presentation upscaler. It improves reconstruction when the game's completed frame is enlarged to the display, but it does not lower the game's internal render resolution and therefore does not deliver the GPU workload reduction being investigated.
+The pinned renderer includes **SGSR 1.0**, a shared Vulkan presentation upscaler, plus selective dynamic-resolution mechanisms for games with known render-scale stubs or timestamp-driven engine controllers. Those mechanisms are not universal, and Tomodachi Life has not yet been verified to support either. SGSR improves reconstruction when the completed frame is enlarged, but does not lower the game's internal render resolution.
 
 The Advanced → Graphics page includes a one-submission Vulkan render-pass capture to collect attachment dimensions and pass structure. The next graphics milestone is a universal renderer-level render-scale path, controlled from the app's Advanced → Graphics settings and applied without rebuilding or re-porting a game. It must preserve depth, UI, post-processing and other fixed-resolution resources. No FPS improvement is claimed until it is benchmarked across representative Adreno and other supported Vulkan devices.
 
