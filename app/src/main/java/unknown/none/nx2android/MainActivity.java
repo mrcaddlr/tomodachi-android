@@ -42,9 +42,10 @@ import java.io.InputStreamReader;
 public class MainActivity extends Activity {
     private NativeUi nativeUi;
     private View setupRoot;
-    private TextView logView;
     private TextView setupStage;
-    private ScrollView scroll;
+    private AlertDialog technicalLogDialog;
+    private TextView technicalLogDialogText;
+    private ScrollView technicalLogDialogScroll;
     private final Handler h = new Handler(Looper.getMainLooper());
     private String loadedToken = "";
     private String lastLogSnapshot = "";
@@ -268,33 +269,15 @@ public class MainActivity extends Activity {
             }
         }
 
-        scroll = new ScrollView(this);
-        scroll.setVisibility(View.GONE);
-        scroll.setFillViewport(false);
-        scroll.setBackgroundColor(dark ? 0xFF162040 : 0xFFFFFFFF);
-        logView = new TextView(this);
-        logView.setTextColor(dark ? 0xFFD6E0F5 : 0xFF3D4D7A);
-        logView.setTextSize(11);
-        logView.setTypeface(Typeface.MONOSPACE);
-        logView.setPadding(14*p, 14*p, 14*p, 14*p);
-        scroll.addView(logView);
         if (firstRun) {
             TextView toggle = new TextView(this);
-            toggle.setText("Show technical log  +");
+            toggle.setText("View technical log");
             toggle.setTextColor(accent);
             toggle.setTextSize(13);
             toggle.setGravity(Gravity.CENTER);
             toggle.setPadding(8*p, 16*p, 8*p, 10*p);
-            toggle.setOnClickListener(v -> {
-                boolean show = scroll.getVisibility() != View.VISIBLE;
-                scroll.setVisibility(show ? View.VISIBLE : View.GONE);
-                toggle.setText(show ? "Hide technical log  −" : "Show technical log  +");
-            });
+            toggle.setOnClickListener(v -> showTechnicalLogDialog());
             content.addView(toggle);
-            LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(-1, 150*p);
-            content.addView(scroll, logLp);
-        } else {
-            scroll.setVisibility(View.GONE);
         }
 
         LinearLayout actions = new LinearLayout(this);
@@ -342,6 +325,104 @@ public class MainActivity extends Activity {
     }
 
     /**
+     * Opens diagnostics in a dedicated, tall dialog instead of a short nested
+     * scroll area. This gives the log its own gesture surface so the onboarding
+     * page cannot steal vertical swipes.
+     */
+    private void showTechnicalLogDialog() {
+        if (isFinishing()) return;
+        if (technicalLogDialog != null && technicalLogDialog.isShowing()) {
+            technicalLogDialogText.setText(ProotService.snapshot());
+            return;
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+        int p = (int) (density + 0.5f);
+        boolean dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int ink = dark ? 0xFFF0F6FF : 0xFF2B3A67;
+        int muted = dark ? 0xFFA0B0D6 : 0xFF6E7DA3;
+        int accent = dark ? 0xFF6EBEFF : 0xFF3FA9F5;
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(18*p, 8*p, 18*p, 8*p);
+
+        TextView heading = new TextView(this);
+        heading.setText("Technical setup log");
+        heading.setTextColor(ink);
+        heading.setTextSize(19);
+        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        body.addView(heading);
+
+        TextView hint = new TextView(this);
+        hint.setText("Live installer output. Scroll freely, or copy everything to share for troubleshooting.");
+        hint.setTextColor(muted);
+        hint.setTextSize(12);
+        hint.setLineSpacing(2*p, 1f);
+        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(-1, -2);
+        hintLp.topMargin = 5*p;
+        hintLp.bottomMargin = 12*p;
+        body.addView(hint, hintLp);
+
+        technicalLogDialogScroll = new ScrollView(this);
+        technicalLogDialogScroll.setFillViewport(false);
+        technicalLogDialogScroll.setVerticalScrollBarEnabled(true);
+        technicalLogDialogScroll.setSmoothScrollingEnabled(true);
+        technicalLogDialogScroll.setBackgroundColor(dark ? 0xFF162040 : 0xFFF3F8FF);
+        technicalLogDialogText = new TextView(this);
+        technicalLogDialogText.setTextColor(dark ? 0xFFD6E0F5 : 0xFF3D4D7A);
+        technicalLogDialogText.setTextSize(12);
+        technicalLogDialogText.setTypeface(Typeface.MONOSPACE);
+        technicalLogDialogText.setTextIsSelectable(true);
+        technicalLogDialogText.setText(ProotService.snapshot());
+        technicalLogDialogText.setPadding(12*p, 12*p, 12*p, 12*p);
+        technicalLogDialogText.setLineSpacing(2*p, 1f);
+        technicalLogDialogScroll.addView(technicalLogDialogText,
+                new ScrollView.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        body.addView(technicalLogDialogScroll, logLp);
+
+        technicalLogDialog = new AlertDialog.Builder(this)
+                .setView(body)
+                .setNeutralButton("Copy log", (dialog, which) -> {
+                    ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE))
+                            .setPrimaryClip(ClipData.newPlainText("Tomodachi Android setup log", ProotService.snapshot()));
+                    Toast.makeText(this, "Technical log copied", Toast.LENGTH_SHORT).show();
+                })
+                .setPositiveButton("Close", (dialog, which) -> { })
+                .create();
+        technicalLogDialog.setOnDismissListener(dialog -> {
+            technicalLogDialog = null;
+            technicalLogDialogText = null;
+            technicalLogDialogScroll = null;
+        });
+        technicalLogDialog.setOnShowListener(dialog -> {
+            int width = getResources().getDisplayMetrics().widthPixels - 32*p;
+            int height = (int) (getResources().getDisplayMetrics().heightPixels * 0.76f);
+            technicalLogDialog.getWindow().setLayout(width, height);
+            technicalLogDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(accent);
+            technicalLogDialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(accent);
+            technicalLogDialogScroll.post(() -> technicalLogDialogScroll.fullScroll(View.FOCUS_DOWN));
+        });
+        technicalLogDialog.show();
+    }
+
+    private void updateTechnicalLogDialog(String snapshot) {
+        if (technicalLogDialog == null || !technicalLogDialog.isShowing()
+                || technicalLogDialogText == null || technicalLogDialogScroll == null) return;
+        boolean wasAtBottom = technicalLogDialogScroll.getChildCount() == 0
+                || technicalLogDialogScroll.getScrollY() + technicalLogDialogScroll.getHeight()
+                >= technicalLogDialogScroll.getChildAt(0).getHeight() - 24;
+        technicalLogDialogText.setText(snapshot);
+        if (wasAtBottom) {
+            technicalLogDialogScroll.post(() -> {
+                if (technicalLogDialogScroll != null) technicalLogDialogScroll.fullScroll(View.FOCUS_DOWN);
+            });
+        }
+    }
+
+    /**
      * Keep raw installer output in the expandable diagnostics panel. The main
      * onboarding status should describe the task, not expose apt/pip internals.
      */
@@ -381,11 +462,8 @@ public class MainActivity extends Activity {
                 if (!loadedToken.isEmpty()) { loadedToken = ""; setContentView(setupRoot); }
                 String snapshot = ProotService.snapshot();
                 if (!snapshot.equals(lastLogSnapshot)) {
-                    boolean wasAtBottom = scroll.getChildCount() == 0
-                            || scroll.getScrollY() + scroll.getHeight() >= scroll.getChildAt(0).getHeight() - 24;
-                    logView.setText(snapshot);
                     lastLogSnapshot = snapshot;
-                    if (wasAtBottom && scroll.getVisibility() == View.VISIBLE) scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+                    updateTechnicalLogDialog(snapshot);
                     setupStage.setText(friendlySetupStage(snapshot));
                 }
             }
@@ -419,6 +497,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         h.removeCallbacksAndMessages(null);
+        if (technicalLogDialog != null) technicalLogDialog.dismiss();
         if (nativeUi != null) nativeUi.destroy();
         Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener);
         Shizuku.removeBinderReceivedListener(shizukuBinderListener);
