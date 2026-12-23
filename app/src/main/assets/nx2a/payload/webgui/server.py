@@ -665,7 +665,11 @@ def build_port_args(o):
         DRIVER_INSPECTIONS.pop(key, None)
         DRIVER_INSPECTION_SIGNATURES.pop(key, None)
         raise ValueError('The selected game files changed after inspection. Inspect the Tomodachi dump again before building.')
-    o = dict(o, folder=folder)
+    # Inspect and port the same internal symlink staging directory. The porter
+    # creates temporary build files beside its input, which must not live on
+    # Android's restricted shared-storage filesystem.
+    staged_folder = stage_folder(folder)
+    o = dict(o, folder=staged_folder)
     a = ['port', o['folder'], '--progress', 'json']
     configured_keys = cfg().get('keys', '')
     if configured_keys:
