@@ -403,7 +403,7 @@ def start_job(argv, kind='', options=None):
                 if devfail and JOB['code'] != 0 and ('to push' in txt or 'exit 139' in '\n'.join(JOB['lines'])):
                     JOB['lines'].append('HINT: adb is connected (the game was sent to the phone) but the game crashed there. Send the last lines above. If a line says "[RED] main build ... is not the tested ..." the port used a game version the profile has no fixes for: put the game\'s update NSP (the version named after "tested on") in the same folder as the base game and port again.')
                 elif devfail and JOB['code'] != 0:
-                    JOB['lines'].append('HINT: this game\'s shaders need a device connected over adb. Device tab: pair (Settings > Developer options > Wireless debugging > Pair with code), connect, List devices; then port again.')
+                    JOB['lines'].append('HINT: this game\'s shaders need a device connected over adb. Pair the phone with Android's Wireless debugging tools before retrying. The finished APK can still be installed from the Build screen, and Shizuku can transfer the data pack.')
             except Exception: pass
         if JOB['kind'] == 'port' and JOB['code'] == 0:
             # clean_work protects every discovered APK and completed data pack,
@@ -644,7 +644,7 @@ def stage_driver(path):
 
 def check_game_folder(folder):
     folder = (folder or '').strip()
-    if not folder: raise ValueError('Choose the game folder first (Port tab, Browse).')
+    if not folder: raise ValueError('Choose the game folder first on the Build screen.')
     p = Path(folder)
     if not p.is_dir():
         hint = ' The SD card needs the newest APK (Releases, latest) so the app can see it.' if folder.startswith('/storage/') and not folder.startswith('/storage/emulated') else ''
@@ -1184,7 +1184,7 @@ class H(BaseHTTPRequestHandler):
             command = [sys.executable, '-m', 'porter', 'host', '--package', package, '--jobs', str(jobs), '--json']
             return self.j({'started': start_job(command, 'host')})
         if u.path == '/api/install':   # the game data (and the APK, if it is not on the phone yet) over adb: the one way Android lets this app put files into Android/data
-            if not adb_ready(): return self.j({'started': False, 'error': 'No adb device is connected. Open the Device tab: pair, connect, List devices, then try again.'})
+            if not adb_ready(): return self.j({'started': False, 'error': 'No adb device is connected. Install the finished APK from the Build screen and use Shizuku to move the data pack.'})
             d = Path(o.get('data') or '')
             if not d.is_dir(): return self.j({'started': False, 'error': f'The data folder does not exist: {d}. Port the game first, or fix the path (it must be a folder like /sdcard/Switch/Ports/Game-data).'})
             if not (d / 'nx2a-data.json').is_file(): return self.j({'started': False, 'error': f'{d} is not a finished data pack (nx2a-data.json is missing). Choose the folder that ends in -data next to the APK.'})
