@@ -32,11 +32,14 @@ jobs:
             adb shell pm grant org.nx2a.tomodachiport android.permission.READ_EXTERNAL_STORAGE
             adb shell pm grant org.nx2a.tomodachiport android.permission.WRITE_EXTERNAL_STORAGE
             adb shell run-as org.nx2a.tomodachiport mkdir -p shared_prefs
-            adb shell run-as org.nx2a.tomodachiport sh -c "echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"setup_complete\" value=\"true\" /></map>' > shared_prefs/nx2a_ui_preferences.xml"
-            adb shell run-as org.nx2a.tomodachiport sh -c "echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><int name=\"battery_declined\" value=\"2\" /></map>' > shared_prefs/nx2a.xml"
+            adb shell run-as org.nx2a.tomodachiport sh -c "echo PG1hcD48Ym9vbGVhbiBuYW1lPSJzZXR1cF9jb21wbGV0ZSIgdmFsdWU9InRydWUiIC8+PHN0cmluZyBuYW1lPSJ0aGVtZSI+bGlnaHQ8L3N0cmluZz48L21hcD4= | base64 -d > shared_prefs/nx2a_ui_preferences.xml"
+            adb shell run-as org.nx2a.tomodachiport sh -c "echo PG1hcD48aW50IG5hbWU9ImJhdHRlcnlfZGVjbGluZWQiIHZhbHVlPSIyIiAvPjwvbWFwPg== | base64 -d > shared_prefs/nx2a.xml"
+            adb shell cmd uimode night no
             mkdir -p "$GITHUB_WORKSPACE/screens"
             python3 - <<'PY'
             import subprocess, time, xml.etree.ElementTree as ET
+
+            PACKAGE = "org.nx2a.tomodachiport"
 
             def dump_ui():
                 subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/window.xml"],
@@ -44,7 +47,7 @@ jobs:
                 return ET.fromstring(subprocess.check_output(
                     ["adb", "shell", "cat", "/sdcard/window.xml"], text=True))
 
-            def tap_text(label, timeout=20):
+            def tap_text(label, timeout=120):
                 deadline = time.time() + timeout
                 while time.time() < deadline:
                     try:
@@ -65,27 +68,45 @@ jobs:
                 raise RuntimeError("Could not find clickable UI text: " + label)
 
             def capture(name):
-                subprocess.run(["adb", "exec-out", "screencap", "-p"],
-                               check=True, stdout=open("screens/" + name + ".png", "wb"))
+                with open("screens/" + name + ".png", "wb") as image:
+                    subprocess.run(["adb", "exec-out", "screencap", "-p"],
+                                   check=True, stdout=image)
 
-            # Wait until the local service has handed control to the native Build screen.
-            tap_text("Choose game folder", timeout=120)
+            def launch():
+                subprocess.run(["adb", "shell", "monkey", "-p", PACKAGE,
+                                "-c", "android.intent.category.LAUNCHER", "1"],
+                               check=True, stdout=subprocess.DEVNULL)
+                tap_text("Choose game folder", timeout=120)
+
+            # Light theme: Build, Advanced, Graphics, Environment and Settings.
+            launch()
             capture("build-light")
             tap_text("Advanced")
             capture("advanced-light")
             tap_text("Open graphics tools")
             capture("graphics-light")
             tap_text("Advanced")
+            tap_text("Open environment tools")
+            capture("environment-light")
+            tap_text("Advanced")
             tap_text("Build")
             tap_text("Settings")
             capture("settings-light")
             tap_text("Done")
 
+            # Restart with an explicit dark preference. This keeps the screenshots
+            # deterministic even when the Activity handles uiMode changes itself.
+            subprocess.run(["adb", "shell", "am", "force-stop", PACKAGE], check=True)
             subprocess.run(["adb", "shell", "cmd", "uimode", "night", "yes"], check=True)
-            time.sleep(2)
+            subprocess.run(["adb", "shell", "run-as", PACKAGE, "sh", "-c",
+                            "echo PG1hcD48Ym9vbGVhbiBuYW1lPSJzZXR1cF9jb21wbGV0ZSIgdmFsdWU9InRydWUiIC8+PHN0cmluZyBuYW1lPSJ0aGVtZSI+ZGFyazwvc3RyaW5nPjwvbWFwPg== | base64 -d > shared_prefs/nx2a_ui_preferences.xml"], check=True)
+            launch()
             capture("build-dark")
             tap_text("Advanced")
             capture("advanced-dark")
+            tap_text("Open graphics tools")
+            capture("graphics-dark")
+            tap_text("Advanced")
             tap_text("Build")
             tap_text("Settings")
             capture("settings-dark")
