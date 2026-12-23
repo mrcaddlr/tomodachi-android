@@ -1,5 +1,5 @@
  {
-  "version": 224,
+  "version": 225,
   "setup": 3,
   "porter_sha": "5efb9bcc460ff69931513d697f863950e47575d6",
   "files": {
@@ -15,7 +15,7 @@
    "dotnet_probe.py": "866983eb4aa53b567bf69e6574a93b00e315c2a85a2c536e95a123b9ded3e53a",
    "fast_tools.py": "665af40effe497d679cef624e0a0da81874900aa43e9fbfef07d172d7cc32070",
    "inner_setup.sh": "61a9a35d89d26d6ee5e97569d697e884d48f0ab1d304222c56dc90fa14759cea",
-   "porter_sync.py": "8d6a66602cd53c3bb07a087ef091db36f59393b66957225dde424ec7b5109bf1",
+   "porter_sync.py": "6f60fb9a71c7b1affd183327ca12734902547918b5d6f902ca94de2ddf39c52d",
    "prebuilt.py": "f2da6c2cdf58a7a9c3e1bc80c8de3e57779e9880bceba417c6fec727922f4902",
    "prebuilt_key.py": "7b15021b38f7fcecf4a7d6e016a4a0aaa21c77d8b33dc375338b53fb423999e5",
    "server_state.py": "43eb08dbb456841f78cb56efc902a6642412b07431ae36fc61e4abbe78884802",
