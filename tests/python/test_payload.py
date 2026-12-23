@@ -104,7 +104,7 @@ class RendererDiagnosticsTests(unittest.TestCase):
         content = (self.pack / "env.txt").read_text(encoding="utf-8")
         self.assertTrue(result["ok"])
         self.assertNotIn("DM_VK_TRACE_PASS=-2", content)
-        self.assertIn("DM_VK_TRACE_PASS=4\\n", content)
+        self.assertIn("DM_VK_TRACE_PASS=4\n", content)
         self.assertIn("DM_VK_SR=1\n", content)
         self.assertIn("DM_VK_DRIVER=auto\n", content)
 
