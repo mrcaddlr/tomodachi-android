@@ -534,7 +534,7 @@ public class ProotService extends Service {
             ready = false; failed = true; running = false;
             log("The GUI process ended. Tap Retry.");
             releaseWakeLock();
-            show("The GUI stopped. Open nx2android for details.", -1);
+            show("The GUI stopped. Open Tomodachi Android for details.", -1);
         }, "nx2a-pump").start();
         for (int i = 0; i < 600; i++) {
             if (!p.isAlive()) throw new IOException("the GUI process stopped (exit " + p.exitValue() + ")");
