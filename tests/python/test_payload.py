@@ -85,7 +85,7 @@ class RendererDiagnosticsTests(unittest.TestCase):
         content = (self.pack / "env.txt").read_text(encoding="utf-8")
         self.assertTrue(result["ok"])
         self.assertEqual(content.count("DM_VK_TRACE_PASS="), 2)
-        self.assertIn("DM_VK_TRACE_PASS=4\\n", content)
+        self.assertIn("DM_VK_TRACE_PASS=4\n", content)
         self.assertIn("DM_VK_TRACE_PASS=-2\n", content)
         self.assertIn("DM_VK_SR=1\n", content)
         self.assertIn("# existing profile settings\n", content)
@@ -98,7 +98,7 @@ class RendererDiagnosticsTests(unittest.TestCase):
 
     def test_disable_removes_only_renderer_capture(self):
         (self.pack / "env.txt").write_text(
-            "DM_VK_SR=1\nDM_VK_TRACE_PASS=-2\nDM_VK_DRIVER=auto\n", encoding="utf-8"
+            "DM_VK_SR=1\nDM_VK_TRACE_PASS=4\n# Tomodachi Android renderer capture\nDM_VK_TRACE_PASS=-2\nDM_VK_DRIVER=auto\n", encoding="utf-8"
         )
         result = self.configure(False)
         content = (self.pack / "env.txt").read_text(encoding="utf-8")
