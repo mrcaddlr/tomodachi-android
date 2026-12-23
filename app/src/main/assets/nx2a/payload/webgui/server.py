@@ -678,7 +678,7 @@ def build_port_args(o):
     if out: a += ['-o', out]
     a += ['--app-name', GAME_NAME, '--package', ANDROID_PACKAGE]
     if o.get('language'): a += ['-l', o['language']]
-    for flag in ('touch', 'fps60', 'experimental', 'install', 'replace_signer'):
+    for flag in ('touch', 'fps60', 'install', 'replace_signer'):
         if o.get(flag): a.append('--' + flag.replace('_', '-'))
     if o.get('jobs'): a += ['--jobs', str(min(8, max(1, int(o['jobs']))))]
     driver = str(o.get('vulkan_driver') or '').strip()
