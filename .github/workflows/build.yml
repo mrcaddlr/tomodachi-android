@@ -1,0 +1,187 @@
+name: tomodachi-android
+permissions:
+  contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+  schedule:
+    - cron: '17 */6 * * *'
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the trimmed NDK (once)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download tools --pattern ndk-lite-r27c.tar.xz.sha256 -O /tmp/have.sha 2>/dev/null; then echo "already published"; exit 0; fi
+          bash tools/make_ndk_lite.sh
+          gh release create tools --prerelease --title "Build tools (trimmed Android NDK)" --notes "Only the parts of NDK r27c that the ARM host build reads. Made by tools/make_ndk_lite.sh." 2>/dev/null || true
+          gh release upload tools /tmp/ndk-lite-r27c.tar.xz /tmp/ndk-lite-r27c.tar.xz.sha256 --clobber
+  prebuilt:
+    runs-on: ubuntu-24.04-arm
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Build the porter's .NET tools with runtimes that start on phones
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/make_prebuilt.sh
+  apk:
+    # not on the 6-hourly schedule (that only refreshes the .NET tools)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Run payload regression tests
+        run: python3 -m unittest discover -s tests/python -v
+      - name: Validate bundled payload scripts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("app/src/main/assets/nx2a/payload")
+          for path in root.rglob("*.py"):
+              compile(path.read_text(encoding="utf-8"), str(path), "exec")
+          print("Python payload syntax passed")
+          PY
+          bash -n app/src/main/assets/nx2a/payload/inner_setup.sh
+          echo "Payload shell syntax passed"
+      - name: Verify payload patches against the pinned upstream porter
+        run: |
+          SHA=$(python3 -c "import json; print(json.load(open('app/src/main/assets/nx2a/payload/payload.json'))['porter_sha'])")
+          mkdir -p /tmp/nx2a-upstream
+          curl -fsSL "https://codeload.github.com/shirai91/nx2android/tar.gz/$SHA" | tar -xz --strip-components=1 -C /tmp/nx2a-upstream
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('/tmp/nx2a-upstream/nxnative/dm/games/010051F0207B2000')
+          game = (p / 'game.tsv').read_text(encoding='utf-8')
+          android = (p / 'android.tsv').read_text(encoding='utf-8')
+          assert 'title_id\t010051F0207B2000' in game, 'Pinned porter lacks the expected Tomodachi title ID.'
+          assert 'build\tv262144\t1.0.4' in game, 'Pinned porter lacks the expected Tomodachi update 1.0.4 profile.'
+          assert 'package\torg.nx2a.tomodachilifelivingthedream' in android, 'Pinned porter lacks the expected Tomodachi Android package.'
+          assert 'status\tplayable' in android, 'Pinned porter profile is not marked playable upstream.'
+          print('Pinned Tomodachi profile identity and version passed')
+          PY
+          python3 app/src/main/assets/nx2a/payload/apply_patches.py /tmp/nx2a-upstream
+      - name: Verify payload patches against current upstream main
+        run: |
+          mkdir -p /tmp/nx2a-upstream-main
+          curl --retry 3 --retry-all-errors --retry-delay 2 -fsSL "https://codeload.github.com/shirai91/nx2android/tar.gz/refs/heads/main" | tar -xz --strip-components=1 -C /tmp/nx2a-upstream-main
+          echo "Validating porter upstream main"
+          python3 app/src/main/assets/nx2a/payload/apply_patches.py /tmp/nx2a-upstream-main
+      - name: Run tar extractor tests (JVM)
+        run: |
+          set -eu
+          out="$RUNNER_TEMP/tartest"
+          rm -rf "$out"; mkdir -p "$out/classes"
+          python3 tests/java/make_fixtures.py "$out/fixtures"
+          javac -encoding UTF-8 -d "$out/classes" \
+            tests/java/stubs/android/system/Os.java \
+            tests/java/stubs/unknown/none/nx2android/ProotService.java \
+            app/src/main/java/unknown/none/nx2android/Tar.java \
+            tests/java/nx2android/TarTest.java
+          java -cp "$out/classes" unknown.none.nx2android.TarTest "$out/fixtures"
+
+      - name: Run library tests (JVM)
+        run: |
+          set -eu
+          out="$RUNNER_TEMP/librarytest"
+          rm -rf "$out"; mkdir -p "$out"
+          javac -encoding UTF-8 -d "$out" \
+            $(find app/src/main/java/unknown/none/nx2android/library -name '*.java' -not -path '*/android/*' -not -path '*/ui/*' -not -name 'SecureSteamGridDBKey.java' -not -name 'SteamGridDbArtworkProvider.java') \
+            tests/java/library/*.java
+          java -cp "$out" unknown.none.nx2android.library.LibraryStoreTest
+          java -cp "$out" unknown.none.nx2android.library.LibraryManagerTest
+          java -cp "$out" unknown.none.nx2android.library.PortIngestTest
+          java -cp "$out" unknown.none.nx2android.library.LibrarySearchTest
+
+      - name: Build APK on every main push and pull request
+        id: chg
+        run: |
+          echo "build=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.chg.outputs.build == 'true'
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.chg.outputs.build == 'true'
+        with: { gradle-version: '9.3.1' }
+      - name: Bundle proot and the Ubuntu rootfs
+        if: steps.chg.outputs.build == 'true'
+        run: |
+          bash tools/fetch_proot.sh
+          bash tools/fetch_rootfs.sh
+      - name: Regenerate and sync the payload manifest
+        run: |
+          python3 tools/make_manifest.py
+          if ! git diff --quiet -- app/src/main/assets/nx2a/payload/payload.json; then
+            if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+              echo "payload.json is stale. Run python3 tools/make_manifest.py and commit the result."
+              exit 1
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app/src/main/assets/nx2a/payload/payload.json
+            git commit -m "Refresh payload manifest"
+            # A newer push may have reached main while this APK was building.
+            # The regenerated manifest is still used for this APK, but never
+            # let an older workflow overwrite or fail against the newer branch.
+            git fetch origin "$GITHUB_REF_NAME"
+            if [ "$(git rev-parse "origin/$GITHUB_REF_NAME")" != "$GITHUB_SHA" ]; then
+              echo "Branch advanced during this build; leaving the manifest commit to the newer run."
+              exit 0
+            fi
+            git push origin "HEAD:$GITHUB_REF_NAME" || echo "Branch advanced during manifest sync; the newer run will refresh it."
+          fi
+      - name: Signing key
+        if: steps.chg.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            { echo "KS_FILE=$RUNNER_TEMP/release.p12"; echo "KS_PASS=$KEYSTORE_PASS"; echo "KS_ALIAS=$KEYSTORE_ALIAS"; } >> "$GITHUB_ENV"
+          else
+            bash tools/signing_key.sh
+          fi
+      - name: Set up Android SDK command-line tools
+        if: steps.chg.outputs.build == 'true'
+        uses: android-actions/setup-android@v4.0.4
+        with:
+          cmdline-tools-version: '15859902'
+          accept-android-sdk-licenses: 'false'
+          packages: ''
+      - name: Accept SDK licenses and install Android API 37
+        if: steps.chg.outputs.build == 'true'
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          yes | sdkmanager "platforms;android-37.0"
+      - name: Build the signed release APK
+        if: steps.chg.outputs.build == 'true'
+        run: gradle --no-daemon assembleRelease
+      - uses: actions/upload-artifact@v4
+        if: steps.chg.outputs.build == 'true'
+        with: { name: tomodachi-android-apk, path: 'app/build/outputs/apk/release/*.apk' }
+      - name: Publish the APK as the latest release
+        if: steps.chg.outputs.build == 'true' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$(ls app/build/outputs/apk/release/*.apk | head -1)" tomodachi-android.apk
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+          { echo "Built from $GITHUB_SHA."; echo; echo '```'; tail -c 1500 "${SIGN_LOG:-/dev/null}" 2>/dev/null; echo '```'; } > "$RUNNER_TEMP/notes.md"
+          gh release create latest tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android (latest build)" --notes-file "$RUNNER_TEMP/notes.md"

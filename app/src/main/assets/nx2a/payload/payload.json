@@ -1,0 +1,26 @@
+{
+ "version": 212,
+ "setup": 3,
+ "porter_sha": "5efb9bcc460ff69931513d697f863950e47575d6",
+ "files": {
+  "adb_auto.py": "1bd9b7bc9fba898bc6acbb7eb29a3d4a2ee75427cafb98329ff8fe38ec2232a7",
+  "apply_baseline.py": "61bdd9f1ae7538df6b25abb73d9a9fc968eae04ae9c7398d1b0b59e3dd576b6e",
+  "apply_patches.py": "2d278ae999a78c9c7e03e46b905e5f85a775889e62d6557a4696888de83f7920",
+  "baseline/BaselineCapture.cs": "71ee5e6a428706fa79a6c6d5320f5ed36f226d737156d8d2e4c0123a532c5413",
+  "baseline/BaselineStorage.cs": "5eb2538f3c7ab2eae10f3812b75c7bbc66a88f219f3d81dbcc6566d3269c37de",
+  "baseline/BktrBaselinePatch.cs": "4b872614ba9e5d19457f4af14d2e68fb27c71f300ad3a1a40b18b48ca61d5062",
+  "baseline/baseline_pack.py": "d5d7e51505d9a58c13001d4b981f9d7c9927e7e72cc57c1d1e06c71b06830396",
+  "baseline/datapack_baseline.py": "7709fefab82c359b3c9338548711d3ecca3b514dfa5f7b8ab4a3b20cce4ab6ce",
+  "baseline/update_pack.py": "b05ff76a98397f437480c4b9029d8471ad9362c2ca37281e42fd5276c7d6dfa5",
+  "dotnet_probe.py": "866983eb4aa53b567bf69e6574a93b00e315c2a85a2c536e95a123b9ded3e53a",
+  "fast_tools.py": "665af40effe497d679cef624e0a0da81874900aa43e9fbfef07d172d7cc32070",
+  "inner_setup.sh": "61a9a35d89d26d6ee5e97569d697e884d48f0ab1d304222c56dc90fa14759cea",
+  "porter_sync.py": "e35177236e8e962ccf780c5ce50e1dbcdc46a0de195eecd051473b4655b70ed8",
+  "prebuilt.py": "f2da6c2cdf58a7a9c3e1bc80c8de3e57779e9880bceba417c6fec727922f4902",
+  "prebuilt_key.py": "7b15021b38f7fcecf4a7d6e016a4a0aaa21c77d8b33dc375338b53fb423999e5",
+  "profiles/runefactoryguardiansofazuma.android.tsv": "78b445b4164356419ff1c67e4af9c71471b986b36c93964846addb15f65acf22",
+  "server_state.py": "43eb08dbb456841f78cb56efc902a6642412b07431ae36fc61e4abbe78884802",
+  "webgui/server.py": "94b8eaa1cd1c4eee6d5c938345fd762fd4a3ae5fa515a4242c04c8e32eb21028",
+  "webgui/tomodachi_policy.py": "0fc45dc0347f25bcf383d33334f4d534f173fa59c57af461b26af18bf579fb5a"
+ }
+}

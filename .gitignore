@@ -1,0 +1,7 @@
+app/src/main/jniLibs/
+app/src/main/assets/rootfs.bin
+build/
+.gradle/
+local.properties
+*.jks
+__pycache__/

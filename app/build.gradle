@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'unknown.none.nx2android'
+    compileSdk 37
+    compileSdkMinor 0
+    defaultConfig {
+        applicationId 'org.nx2a.tomodachiport'
+        minSdk 27
+        targetSdk 28            // must stay below 29: Android 10+ blocks running programs from app storage for newer targets (proot needs it)
+        versionCode 1
+        versionName '0.1.0-alpha.1'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    signingConfigs {
+        release {
+            if (System.getenv('KS_FILE')) {
+                storeFile file(System.getenv('KS_FILE')); storeType 'pkcs12'; storePassword System.getenv('KS_PASS')
+                keyAlias System.getenv('KS_ALIAS'); keyPassword System.getenv('KS_PASS')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig System.getenv('KS_FILE') ? signingConfigs.release : signingConfigs.debug } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += ['**/*.so'] } }
+    androidResources { noCompress += ['bin'] }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    // Java 11-compatible release; keeps this Java 17 app toolchain unchanged.
+    implementation 'com.qmdeve.liquidglass:core:1.0.5'
+    // Pin 12.2.0 because it retains the public one-shot process API used for data transfer.
+    implementation 'dev.rikka.shizuku:api:12.2.0'
+    implementation 'dev.rikka.shizuku:provider:12.2.0'
+}
