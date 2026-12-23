@@ -192,14 +192,21 @@ jobs:
           cp "$(ls app/build/outputs/apk/release/*.apk | head -1)" tomodachi-android.apk
           { echo "Built from $GITHUB_SHA."; echo; echo "Build run: $GITHUB_RUN_NUMBER"; echo; echo "Signing and build log:"; echo "---"; tail -c 1500 "${SIGN_LOG:-/dev/null}" 2>/dev/null; } > "$RUNNER_TEMP/notes.md"
           TAG="alpha-$GITHUB_RUN_NUMBER"
-          if gh release create "$TAG" tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android alpha $GITHUB_RUN_NUMBER" --notes-file "$RUNNER_TEMP/notes.md"; then
-            echo "Published $TAG."
-            if gh release view latest >/dev/null 2>&1; then
-              gh release upload latest tomodachi-android.apk --clobber
-              gh release edit latest --title "Tomodachi Android (latest build)" --notes-file "$RUNNER_TEMP/notes.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" tomodachi-android.apk --clobber
+            gh release edit "$TAG" --title "Tomodachi Android alpha $GITHUB_RUN_NUMBER" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android alpha $GITHUB_RUN_NUMBER" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          echo "Published $TAG."
+          if gh release view latest >/dev/null 2>&1; then
+            if gh release upload latest tomodachi-android.apk --clobber && gh release edit latest --title "Tomodachi Android (latest build)" --notes-file "$RUNNER_TEMP/notes.md"; then
+              echo "Updated the latest-build download."
             else
-              gh release create latest tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android (latest build)" --notes-file "$RUNNER_TEMP/notes.md"
+              echo "::warning::The versioned alpha is published, but the latest-build alias could not be refreshed."
             fi
           else
-            echo "::warning::The APK artifact was uploaded successfully, but GitHub denied release publication. Download the APK from this workflow run's tomodachi-android-apk artifact. Check repository Actions workflow-token permissions if a public release is required."
+            if ! gh release create latest tomodachi-android.apk --prerelease --target "$GITHUB_SHA" --title "Tomodachi Android (latest build)" --notes-file "$RUNNER_TEMP/notes.md"; then
+              echo "::warning::The versioned alpha is published, but the latest-build alias could not be created."
+            fi
           fi
