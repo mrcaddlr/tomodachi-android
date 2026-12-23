@@ -1017,7 +1017,7 @@ final class NativeUi {
 
         LinearLayout automatic = card();
         automatic.addView(text("Automatic driver", 20, TEXT, true));
-        addTop(automatic, text("Recommended. Tomodachi Android chooses the safest compatible driver for this game. It can install a verified Turnip build when your Adreno GPU supports it, then only activates it for profiles that need it.", 13, MUTED, false), 6);
+        addTop(automatic, text("Recommended. Tomodachi Android detects your GPU and automatically installs and selects a checksum-verified Turnip build on supported Adreno 6xx/7xx devices. Other GPUs keep Android system Vulkan.", 13, MUTED, false), 6);
         driverModeSpinner = new IslandMenuSpinner(activity);
         driverModeSpinner.setMenuTitle("Driver preference");
         driverModeSpinner.setAdapter(islandMenuAdapter(java.util.Arrays.asList(
