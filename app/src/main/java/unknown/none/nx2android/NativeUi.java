@@ -66,10 +66,10 @@ final class NativeUi {
     private TextView brandView;
     private Button settingsButton;
     private final Runnable doctorPoll = this::refreshDoctor;
-    private EditText folder, appName, packageName, jobs, vulkan, output, keys, portOutput, defaultOutputPath, rendererDataFolder;
+    private EditText folder, appName, packageName, jobs, vulkan, output, keys, portOutput, defaultOutputPath, rendererDataFolder, updateDataFolder, updateNspFile;
     private IslandMenuSpinner driverModeSpinner, installedDriverSpinner, catalogDriverSpinner, buildSpeedSpinner;
     private TextView buildSpeedHint;
-    private TextView driverStatus, driverDeviceInfo, rendererDiagStatus;
+    private TextView driverStatus, driverDeviceInfo, rendererDiagStatus, updateStatus;
     private JSONArray driverCatalogAssets = new JSONArray();
     private String driverProfileLoadedFor = "";
     private String selectedGameFolder = "";
@@ -846,6 +846,34 @@ final class NativeUi {
         browseOutput.setOnClickListener(v -> activity.pickNativePath("port_output", true));
         pageHost.addView(output);
 
+        LinearLayout update = card();
+        update.addView(text("Update an existing game", 17, TEXT, true));
+        addTop(update, text("If your data pack has an update baseline, you only need the new update NSP and that existing pack. The original base-game dump is not needed again. Older packs need one fresh full port to create the baseline.", 13, MUTED, false), 5);
+        updateDataFolder = field("Choose your existing data-pack folder");
+        updateDataFolder.setFocusable(false);
+        updateDataFolder.setFocusableInTouchMode(false);
+        updateDataFolder.setCursorVisible(false);
+        updateDataFolder.setText(preferences.getString("update_data_folder", ""));
+        addTop(update, updateDataFolder, 8);
+        Button browseUpdatePack = pill("Choose data pack", false);
+        addTop(update, browseUpdatePack, 7);
+        browseUpdatePack.setOnClickListener(v -> activity.pickNativePath("update_data", true));
+        updateNspFile = field("Choose the game update NSP");
+        updateNspFile.setFocusable(false);
+        updateNspFile.setFocusableInTouchMode(false);
+        updateNspFile.setCursorVisible(false);
+        updateNspFile.setText(preferences.getString("update_nsp_file", ""));
+        addTop(update, updateNspFile, 8);
+        Button browseUpdateNsp = pill("Choose update NSP", false);
+        addTop(update, browseUpdateNsp, 7);
+        browseUpdateNsp.setOnClickListener(v -> activity.pickNativePath("update_nsp", false));
+        Button applyUpdate = primary("Update game data");
+        addAction(update, applyUpdate, "Applies the update to your existing data pack without rebuilding the base game.", 10);
+        applyUpdate.setOnClickListener(v -> startDataPackUpdate());
+        updateStatus = text("Choose the existing data pack and update file. Your configured prod.keys file from Setup will be used.", 12, MUTED, false);
+        addTop(update, updateStatus, 7);
+        pageHost.addView(update);
+
         LinearLayout extras = card();
         extras.addView(text("Optional build settings", 17, TEXT, true));
         addTop(extras, text("Most people can leave these alone.", 13, MUTED, false), 4);
@@ -1368,6 +1396,39 @@ final class NativeUi {
         } catch (Exception e) { toast("Could not start driver download: " + e.getMessage()); }
     }
 
+    private void startDataPackUpdate() {
+        String pack = updateDataFolder == null ? "" : updateDataFolder.getText().toString().trim();
+        String update = updateNspFile == null ? "" : updateNspFile.getText().toString().trim();
+        if (pack.isEmpty()) { toast("Choose your existing data pack first."); return; }
+        if (update.isEmpty()) { toast("Choose the game update NSP first."); return; }
+        int jobCount = 3;
+        String jobText = jobs == null ? preferences.getString("default_jobs", "3") : jobs.getText().toString().trim();
+        try { jobCount = Integer.parseInt(jobText); }
+        catch (NumberFormatException ignored) { }
+        if (jobCount < 1 || jobCount > 8) jobCount = 3;
+        JSONObject request = new JSONObject();
+        try {
+            request.put("data_pack", pack);
+            request.put("update", update);
+            request.put("jobs", jobCount);
+        } catch (Exception error) {
+            toast("Could not prepare the update: " + error.getMessage());
+            return;
+        }
+        if (updateStatus != null) updateStatus.setText("Checking the data pack and preparing the update…");
+        post("/api/update-pack", request, result -> {
+            if (result.optBoolean("started")) {
+                if (updateStatus != null) updateStatus.setText("Update started. Follow its progress on the Build screen.");
+                toast("Game data update started.");
+                showPage("port");
+            } else {
+                String message = result.optString("error", "Could not start the game data update.");
+                if (updateStatus != null) updateStatus.setText(message);
+                toast(message);
+            }
+        });
+    }
+
     private void startPort() {
         if (!setupComplete) {
             toast("Finish the one-time setup before building.");
@@ -1544,6 +1605,14 @@ final class NativeUi {
         else if ("vulkan".equals(id) && vulkan != null) vulkan.setText(path);
         else if ("default_output".equals(id) && defaultOutputPath != null) defaultOutputPath.setText(path);
         else if ("renderer_data".equals(id) && rendererDataFolder != null) { rendererDataFolder.setText(path); preferences.edit().putString("renderer_data_folder", path).apply(); }
+        else if ("update_data".equals(id) && updateDataFolder != null) {
+            updateDataFolder.setText(path);
+            preferences.edit().putString("update_data_folder", path).apply();
+        }
+        else if ("update_nsp".equals(id) && updateNspFile != null) {
+            updateNspFile.setText(path);
+            preferences.edit().putString("update_nsp_file", path).apply();
+        }
     }
 
     void onDataTransfer(String message, boolean success) {
