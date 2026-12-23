@@ -282,9 +282,9 @@ final class NativeUi {
         nav.setBackgroundColor(Color.TRANSPARENT);
         nav.setElevation(0f);
         navContainer.addView(nav, new FrameLayout.LayoutParams(-1, -1));
-        addNav("port", "Port");
+        addNav("port", "Home");
         addNav("activity", "Builds");
-        addNav("drivers", "Drivers");
+        addNav("drivers", "Graphics");
         addNav("device", "Devices");
         showPage(setupComplete ? "port" : "setup");
         startPolling();
@@ -564,8 +564,8 @@ final class NativeUi {
             pageTitle.setText("Setup");
             pageSubtitle.setText("A quick health check of your build environment.");
         } else if ("port".equals(id)) {
-            pageTitle.setText("New port");
-            pageSubtitle.setText("Choose a game folder and configure its Android build.");
+            pageTitle.setText("Home");
+            pageSubtitle.setText("Prepare your Tomodachi Life build.");
         } else if ("device".equals(id)) {
             pageTitle.setText("Devices");
             pageSubtitle.setText("Connect your phone and manage game data transfers.");
