@@ -158,13 +158,15 @@ jobs:
         uses: android-actions/setup-android@v4.0.4
         with:
           cmdline-tools-version: '15859902'
-          accept-android-sdk-licenses: 'false'
-          packages: ''
-      - name: Install Android SDK Platform 37
+          accept-android-sdk-licenses: 'true'
+          packages: 'platforms;android-36'
+      - name: Verify Android SDK Platform 36 is installed
         if: steps.chg.outputs.build == 'true'
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          yes | sdkmanager "platforms;android-37.0"
+          test -d "$ANDROID_HOME/platforms/android-36" || {
+            echo "::error::Android SDK Platform 36 was not installed by setup-android."
+            exit 1
+          }
       - name: Build the signed release APK
         if: steps.chg.outputs.build == 'true'
         run: gradle --no-daemon assembleRelease
